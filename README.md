@@ -2,6 +2,7 @@
 
 **A 2027 gift to humanity by Gökhan Çava.**
 
+[![npm](https://img.shields.io/npm/v/superagent-opencode.svg)](https://www.npmjs.com/package/superagent-opencode)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
 [![OpenCode](https://img.shields.io/badge/OpenCode-2.5.1%20%7C%202.6.7%20%7C%202.7.0-blue.svg)](docs/INSTALL.md)
@@ -53,12 +54,12 @@ Then point `opencode.jsonc` at the cloned directory (absolute path; Windows path
 }
 ```
 
-Or install the package (when available from npm as `superagent-opencode`, or with a CLI build that supports Git package installs):
+Or install from npm (`superagent-opencode` is published) — or use a CLI build that supports Git package installs:
 
 ```sh
-opencode plugin add github:byjameson/SuperAgent
-# or, after npm publish:
 opencode plugin add superagent-opencode
+# or:
+opencode plugin add github:byjameson/SuperAgent
 ```
 
 The package exports its OpenCode server part at `./server`, and `npm run e2e:opencode-package` verifies the package-directory loading path. Restart OpenCode after installing. Data lives in `~/.superagent/engine` by default (`SUPERAGENT_DIR` or `ADAPTIVE_MEMORY_DIR` overrides it; an existing legacy `~/.adaptive-memory/engine` directory is reused automatically).
