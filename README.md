@@ -11,6 +11,8 @@ Local-first memory, lossless archive, and cache-stable context compilation for c
 
 **No second LLM. No embeddings. No network calls. No telemetry. Zero runtime dependencies.** The main agent decides what is worth remembering; SuperAgent archives everything losslessly and keeps the outgoing request small, bounded, and cache-friendly.
 
+**Why SuperAgent?** No second LLM, deterministic compaction (zero summary LLM calls), and lossless recall — [read the differentiator](docs/WHY_SUPERAGENT.md).
+
 ## Why this exists
 
 Coding agents burn most of their context on old tool outputs, repeated file reads, and stale conversation. Native compaction replaces history with a summary and calls the model again. SuperAgent takes a different route:
@@ -60,6 +62,8 @@ Then point `opencode.jsonc` at the cloned directory (absolute path; Windows path
 Or install from npm (`superagent-opencode` is published) — or use a CLI build that supports Git package installs:
 
 ```sh
+npx superagent-opencode                 # one-command installer (runs: opencode plugin add superagent-opencode)
+# or:
 opencode plugin add superagent-opencode
 # or:
 opencode plugin add github:byjameson/SuperAgent-OpenCode
@@ -86,6 +90,8 @@ The standalone DSH plugin lives in its own repository: [byjameson/SuperAgent-DSH
 The standalone Codex plugin marketplace is [byjameson/SuperAgent-Codex](https://github.com/byjameson/SuperAgent-Codex):
 
 ```sh
+npx superagent-codex                    # one-command installer
+# or:
 codex plugin marketplace add byjameson/SuperAgent-Codex
 codex plugin add superagent@superagent-marketplace
 ```
@@ -95,6 +101,12 @@ Local generation from this repository is also available: `npm run codex:plugin -
 ### Claude Code plugin
 
 The standalone Claude Code plugin marketplace is [byjameson/SuperAgent-Claude](https://github.com/byjameson/SuperAgent-Claude):
+
+```sh
+npx superagent-claude                   # one-command installer
+```
+
+Or inside Claude Code:
 
 ```text
 /plugin marketplace add byjameson/SuperAgent-Claude
@@ -108,7 +120,7 @@ Codex and Claude Code adapters provide the shared memory/archive core + MCP tool
 ### Verify and inspect
 
 ```sh
-npm test             # 96 unit/integration tests
+npm test             # 97 unit/integration tests
 npm run typecheck
 npm run build
 npm run cli -- stats --data-dir "$HOME/.superagent/engine"
@@ -185,6 +197,7 @@ All numbers are from committed benchmark runs; full methodology, per-task tables
 | **Local isolated coding suite** (10 mini-repo tasks x 3 arms, 30/30 runs passed every check; `plugin` arm used `promptOptimizer.mode: "plugin"`) | Plugin vs baseline: **fresh prompt -47.4%**, cache hit **88.9% vs 82.3%** (+6.6pp), total prompt **-16.1%**, completion **-13.2%**, estimated cost **-28.4%** (fresh $0.06/M, cached $0.003/M, output $0.24/M). Plugin vs `plugin-minimal`: fresh **-68.1%**, total prompt **-14.6%**, cache hit **+18.6pp**, completion **-15.3%**, cost **-44.5%**. |
 | **Prompt A/B** (3 repetitions x 9 tasks x 2 arms, plugin prompt vs minimal; 54 arm-runs) | Correctness identical (100% both arms). Fresh prompt **-12.4%** (pair p=.10, task-cluster p=.27), completion **-19.0%** (cluster p=.035, lower in all 3 reps), cache hit **+12.3pp** (pair p=.01, cluster p=.17). Total prompt essentially flat (-2.4%, not significant). |
 | **Rejected-request recovery** (real API, simulated 42,000-char request limit, 2026-12-31) | Baseline **1/4**, aborted at turn 2 with `400 context_length_exceeded (43,310 > 42,000)`; plugin **4/4**, **0 rejections**, recovered `RED-9042` from the lossless archive after files were deleted. Details: [`docs/BENCHMARK_REJECTION_RECOVERY.md`](docs/BENCHMARK_REJECTION_RECOVERY.md). |
+| **Live Codex E2E on OpenAI** (2027-01-01) | Codex CLI 0.179.0 with desktop auth: MCP `memory` stored a project fact, a fresh session recalled it without tools, **0 adapter errors**. Details: [`docs/CODEX_LIVE_E2E.md`](docs/CODEX_LIVE_E2E.md). |
 | **Deterministic compaction** (mock E2E 27/27; real-API `compaction-recall` task) | Zero summary LLM request in the plugin path. Real-API: plugin passed 3/3 runs; baseline full success 1/3 (prompt -91.2% / completion -94.3% vs baseline in fixed run 1). |
 | **Cross-session recall** (fresh session after both arms' session stores cleared; two models) | Plugin **7/7 runs passed**; baseline **0/7** (could not recall facts). |
 | **Fair archive recall** (simulated 120k-char limit, both arms 4/4) | Plugin prompt **-57.4%**, completion **-51.6%**, peak request chars **-61.6%**, main requests 9 vs 14. |
@@ -213,7 +226,7 @@ Public project data as of December 2026; this is a feature/positioning compariso
 - The archive is **lossless by default** (raw messages/tool outputs stay in SQLite). `examples/config.json` enables pattern-based secret redaction (`retention.redactSecrets: true`); the core default is `false` to preserve byte-lossless archives.
 - The database and plain backups are **not encrypted**; use OS disk encryption or `npm run cli -- backup <dest> --encrypt` (AES-256-GCM) for encrypted backups.
 - Memory/tool writes cannot self-assign user/project trust or pin records without grounding in an original user message or archived output.
-- See [`SECURITY.md`](SECURITY.md) for reporting and data-at-rest details.
+- See [`SECURITY.md`](SECURITY.md) for reporting and data-at-rest details, and [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) for the self-audit, hardening checklist, and encryption options (AES-256-GCM encrypted backups via `ADAPTIVE_MEMORY_BACKUP_KEY`; POSIX data-dir/file permissions `0700`/`0600`).
 
 ## Disabling and uninstalling
 
@@ -230,7 +243,7 @@ src/adapters/opencode/     OpenCode adapter (plugin object, message analysis, co
 src/adapters/codex/        Codex MCP server + hook CLI + local marketplace generator
 src/adapters/claude/       Claude Code MCP server + hook CLI + plugin/marketplace generator
 src/adapters/deepseek-harness/  DeepSeek Harness Cordis plugin + package generator
-tests/                     96 node:test tests
+tests/                     97 node:test tests
 benchmark/                 offline/task-focus/perf/real-API A/B, multi-rep/task-pack orchestrator + real OpenCode mock E2E suites
 docs/                      architecture, install, benchmarks, testing, known limitations, rollback
 ```
@@ -242,6 +255,10 @@ docs/                      architecture, install, benchmarks, testing, known lim
 - [`docs/BENCHMARK_REAL_API.md`](docs/BENCHMARK_REAL_API.md) - real-API methodology and full results
 - [`docs/BENCHMARK.md`](docs/BENCHMARK.md) / [`docs/BENCHMARK_OFFLINE.md`](docs/BENCHMARK_OFFLINE.md) - offline A/B and cache modeling
 - [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) - verified gaps and honest limits
+- [`docs/WHY_SUPERAGENT.md`](docs/WHY_SUPERAGENT.md) - no second LLM, deterministic compaction, lossless recall
+- [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) - self-audit, hardening checklist, encryption options
+- [`docs/CODEX_LIVE_E2E.md`](docs/CODEX_LIVE_E2E.md) - live OpenAI Codex E2E results
+- [`docs/BENCHMARK_REJECTION_RECOVERY.md`](docs/BENCHMARK_REJECTION_RECOVERY.md) - rejected-request recovery measurement
 - [`docs/TESTING.md`](docs/TESTING.md) - test suites and how to run them
 - [`docs/BENCHMARK_MULTI_REP.md`](docs/BENCHMARK_MULTI_REP.md) - multi-repetition and real-task-pack benchmark orchestrator
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) - development workflow

@@ -1,6 +1,6 @@
 {
   "name": "superagent-opencode",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "type": "module",
   "description": "SuperAgent for OpenCode ? unlock your models with local-first structured memory, lossless archive, and cache-stable context engine. A 2027 gift to humanity by G?khan ?ava.",
   "author": "Gökhan Çava <gokhancava@gmail.com>",
@@ -79,7 +79,8 @@
     }
   },
   "bin": {
-    "superagent": "./dist/cli.js"
+    "superagent": "./dist/cli.js",
+    "superagent-opencode": "./bin/install.mjs"
   },
   "files": [
     "dist",
@@ -89,7 +90,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "SECURITY.md",
-    "CONTRIBUTING.md"
+    "CONTRIBUTING.md",
+    "bin"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -115,7 +117,8 @@
     "dsh:plugin": "node --disable-warning=ExperimentalWarning src/adapters/deepseek-harness/install.ts",
     "bench:real": "node benchmark/real-api-ab.mjs",
     "bench:multi": "node benchmark/multi-rep-ab.mjs",
-    "cli": "node --disable-warning=ExperimentalWarning src/cli.ts"
+    "cli": "node --disable-warning=ExperimentalWarning src/cli.ts",
+    "security:audit": "npm audit --omit=dev"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T17:27:00.244Z",
+  "generatedAt": "2026-12-31T22:25:27.378Z",
   "estimator": "chars/4 (src/core/token.ts)",
   "pricing": {
     "model": "bench/illustrative-model",
@@ -21,17 +21,17 @@
     "totalCostUsd": 0.590629
   },
   "cacheStable": {
-    "inputTokens": 547365,
-    "cachedInputTokens": 460580,
-    "uncachedInputTokens": 86785,
+    "inputTokens": 589559,
+    "cachedInputTokens": 508634,
+    "uncachedInputTokens": 80925,
     "peakRequestTokens": 48632,
-    "cacheHitRatio": 0.8414,
-    "inputCostUsd": 0.398529,
+    "cacheHitRatio": 0.8627,
+    "inputCostUsd": 0.395365,
     "outputCostUsd": 0.18,
-    "totalCostUsd": 0.578529
+    "totalCostUsd": 0.575365
   },
   "cacheStableCounters": {
-    "compressedToolResults": 60,
+    "compressedToolResults": 50,
     "droppedProtocolGroups": 0,
     "overBudgetRequests": 0,
     "memoryRecordsWritten": 6,
@@ -408,68 +408,68 @@
       "turn": 7,
       "phase": "after-tool-2",
       "baselineTokens": 53772,
-      "engineTokens": 7760,
+      "engineTokens": 16494,
       "baselineCachedTokens": 52172,
-      "engineCachedTokens": 1845,
-      "engineUncachedTokens": 5915,
-      "compressed": 12,
+      "engineCachedTokens": 14666,
+      "engineUncachedTokens": 1828,
+      "compressed": 10,
       "dropped": 0,
       "memoryBlockTokens": 194,
       "memoryRecords": 5,
       "budgetTokens": 49600,
       "overBudget": false,
-      "savedPct": 85.6
+      "savedPct": 69.3
     },
     {
       "request": 22,
       "turn": 8,
       "phase": "user",
       "baselineTokens": 53824,
-      "engineTokens": 7812,
+      "engineTokens": 16546,
       "baselineCachedTokens": 53772,
-      "engineCachedTokens": 7532,
+      "engineCachedTokens": 16266,
       "engineUncachedTokens": 280,
-      "compressed": 12,
+      "compressed": 10,
       "dropped": 0,
       "memoryBlockTokens": 194,
       "memoryRecords": 5,
       "budgetTokens": 49600,
       "overBudget": false,
-      "savedPct": 85.5
+      "savedPct": 69.3
     },
     {
       "request": 23,
       "turn": 8,
       "phase": "after-tool-1",
       "baselineTokens": 63342,
-      "engineTokens": 13701,
+      "engineTokens": 26064,
       "baselineCachedTokens": 53824,
-      "engineCachedTokens": 2182,
-      "engineUncachedTokens": 11519,
-      "compressed": 13,
+      "engineCachedTokens": 16318,
+      "engineUncachedTokens": 9746,
+      "compressed": 10,
       "dropped": 0,
       "memoryBlockTokens": 194,
       "memoryRecords": 5,
       "budgetTokens": 49600,
       "overBudget": false,
-      "savedPct": 78.4
+      "savedPct": 58.9
     },
     {
       "request": 24,
       "turn": 8,
       "phase": "after-tool-2",
       "baselineTokens": 66187,
-      "engineTokens": 16546,
+      "engineTokens": 28909,
       "baselineCachedTokens": 63342,
-      "engineCachedTokens": 13473,
+      "engineCachedTokens": 25836,
       "engineUncachedTokens": 3073,
-      "compressed": 13,
+      "compressed": 10,
       "dropped": 0,
       "memoryBlockTokens": 194,
       "memoryRecords": 5,
       "budgetTokens": 49600,
       "overBudget": false,
-      "savedPct": 75
+      "savedPct": 56.3
     }
   ],
   "eagerRows": [

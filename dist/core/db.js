@@ -1,7 +1,17 @@
-import { mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { MIGRATIONS, SCHEMA_VERSION } from "./schema.js";
+function hardenPermissions(path, mode) {
+    if (process.platform === "win32")
+        return;
+    try {
+        chmodSync(path, mode);
+    }
+    catch {
+        // best-effort: filesystems without POSIX modes may reject chmod
+    }
+}
 /**
  * Thin synchronous SQLite wrapper around node:sqlite (works in Node >= 24 and
  * in OpenCode's Bun runtime, verified by the runtime probe).
@@ -15,8 +25,11 @@ export class Db {
         this.filename = filename;
         if (filename !== ":memory:") {
             mkdirSync(dirname(filename), { recursive: true });
+            hardenPermissions(dirname(filename), 0o700);
         }
         this.raw = new DatabaseSync(filename);
+        if (filename !== ":memory:")
+            hardenPermissions(filename, 0o600);
         this.raw.exec("PRAGMA busy_timeout = 5000");
         if (filename !== ":memory:") {
             try {

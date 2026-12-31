@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.8] - 2027-01-01
+
+### Added
+
+- **One-command installers for all packages.** `npx superagent-opencode`, `npx superagent-codex`, `npx superagent-claude`, and `npx superagent-dsh` run the underlying plugin registration/install commands (`bin/install.mjs` in each package).
+- **Security audit and hardening.** Added `docs/SECURITY_AUDIT.md` (zero runtime dependencies, `npm audit --omit=dev`, threat model, encryption options, hardening checklist), `npm run security:audit`, and best-effort POSIX permissions (`0700` data dir, `0600` DB file) in `src/core/db.ts`. Encrypted backups (`superagent backup <dest> --encrypt` with `ADAPTIVE_MEMORY_BACKUP_KEY`, AES-256-GCM) remain the built-in at-rest encryption option.
+- **Why SuperAgent differentiator doc.** Added `docs/WHY_SUPERAGENT.md` explaining no second LLM, deterministic compaction (zero summary LLM calls), and lossless recall; linked from all four package READMEs.
+- Tests: **97/97**; published as `superagent-opencode@0.2.8`, `superagent-dsh@0.1.9`, `superagent-codex@0.1.6`, `superagent-claude@0.1.9`.
+
 ## [0.2.7] - 2027-01-01
 
 ### Changed

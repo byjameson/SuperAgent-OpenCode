@@ -10,6 +10,8 @@ Please **do not** open a public issue for a vulnerability that could lead to dat
 
 You can expect an acknowledgement within a few days. There is no bug bounty program.
 
+See [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) for the current self-audit, dependency/supply-chain review, encryption options, and user hardening checklist.
+
 ## Security model and scope
 
 This project is designed as a **local, single-user memory layer**. It is not a sandbox and does not try to defend against a malicious host or a compromised model.
