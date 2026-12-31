@@ -25,7 +25,7 @@ npm run typecheck
 ### Option A: clone + local plugin directory (OpenCode 2.x, verified package-exports path)
 
 ```sh
-git clone https://github.com/byjameson/SuperAgent
+git clone https://github.com/byjameson/SuperAgent-OpenCode
 ```
 
 Point `opencode.jsonc` at the cloned package directory (absolute path):
@@ -43,7 +43,7 @@ Alternatively, install the npm package (`superagent-opencode` is published and `
 
 ```sh
 opencode plugin add superagent-opencode
-# or: opencode plugin add github:byjameson/SuperAgent
+# or: opencode plugin add github:byjameson/SuperAgent-OpenCode
 ```
 
 Note: on the tested Windows OpenCode CLI builds (2.5.1/2.7.0), `opencode plugin add <git spec>` failed internally in `git dep preparation` (`npm-cli.js` invocation), while the npm registry package and the clone + local directory / manual bridge paths work. The npm tarball is built by `prepack` (`npm run build`) and includes `dist`, `docs`, `examples`, and the top-level docs. Restart OpenCode after installing.

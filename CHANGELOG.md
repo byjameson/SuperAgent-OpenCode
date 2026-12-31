@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.5] - 2026-12-31
+
+### Changed
+
+- **“Unlock your models” feature copy + published rejected-request recovery measurement.** READMEs across `superagent-opencode`, `superagent-dsh`, `superagent-codex` and `superagent-claude` now lead with the measured capability win: on a real provider with a simulated 42,000-char request limit, baseline aborted at turn 2 with `400 context_length_exceeded` (1/4 checks) while the plugin completed 4/4 checks with 0 rejections and recovered the archived detail after file deletion (`docs/BENCHMARK_REJECTION_RECOVERY.md`, `benchmark/results-real-api-archive-recall-2026-12-31.json`). Package descriptions updated with the same positioning.
+- **Repository renamed to `SuperAgent-OpenCode`** to match the `SuperAgent-DSH` / `SuperAgent-Codex` / `SuperAgent-Claude` naming pattern; npm package remains `superagent-opencode`. Repository/homepage/bugs metadata and README/docs links updated (GitHub redirects the old URL). Published as `superagent-opencode@0.2.5`, `superagent-dsh@0.1.6`, `superagent-codex@0.1.3`, `superagent-claude@0.1.6`.
+
 ## [0.2.4] - 2026-12-31
 
 ### Added

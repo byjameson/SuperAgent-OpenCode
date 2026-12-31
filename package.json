@@ -1,17 +1,17 @@
 {
   "name": "superagent-opencode",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "type": "module",
-  "description": "SuperAgent — local-first memory, lossless archive, and cache-stable context engine for coding agents (OpenCode plugin). A 2027 gift to humanity by Gökhan Çava.",
+  "description": "SuperAgent for OpenCode ? unlock your models with local-first structured memory, lossless archive, and cache-stable context engine. A 2027 gift to humanity by G?khan ?ava.",
   "author": "Gökhan Çava <gokhancava@gmail.com>",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/byjameson/SuperAgent.git"
+    "url": "git+https://github.com/byjameson/SuperAgent-OpenCode.git"
   },
-  "homepage": "https://github.com/byjameson/SuperAgent#readme",
+  "homepage": "https://github.com/byjameson/SuperAgent-OpenCode#readme",
   "bugs": {
-    "url": "https://github.com/byjameson/SuperAgent/issues"
+    "url": "https://github.com/byjameson/SuperAgent-OpenCode/issues"
   },
   "keywords": [
     "ai-agents",

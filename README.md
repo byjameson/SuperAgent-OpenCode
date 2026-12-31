@@ -1,4 +1,4 @@
-# SuperAgent
+# SuperAgent-OpenCode
 
 **A 2027 gift to humanity by Gökhan Çava.**
 
@@ -15,6 +15,7 @@ Local-first memory, lossless archive, and cache-stable context compilation for c
 
 Coding agents burn most of their context on old tool outputs, repeated file reads, and stale conversation. Native compaction replaces history with a summary and calls the model again. SuperAgent takes a different route:
 
+- **Unlock your models with SuperAgent.** Requests that a provider would normally reject as too large can still complete: old tool outputs are compressed in-flight while the originals stay in the lossless archive. **Measured on a real provider** with a simulated 42,000-char window: baseline aborted at turn 2 with `400 context_length_exceeded` (1/4 checks); with SuperAgent the same task passed **4/4 with 0 rejections** and recovered the archived detail after the files were deleted ([details](docs/BENCHMARK_REJECTION_RECOVERY.md)).
 - **Archive instead of lose.** Old messages and tool outputs are stored losslessly in local SQLite (FTS5). The model sees short archive notes and can recover exact text on demand via `history`.
 - **Structured memory, curated by the main agent.** Facts, decisions, constraints, tasks, and failed attempts are stored with scope, trust/provenance, versions, pinning, and supersede/invalidate/archive operations. Retrieval is deterministic keyword/file matching - no embeddings.
 - **Cache-stable context compilation.** Stable system prompt handling, fixed-order tools, monotonic compression/drop boundaries, and the memory block sent as a trailing message keep the provider prompt-cache prefix warm.
@@ -44,7 +45,7 @@ provider (prompt cache friendly, fewer fresh tokens)
 ### OpenCode 2.x (clone + local plugin directory)
 
 ```sh
-git clone https://github.com/byjameson/SuperAgent
+git clone https://github.com/byjameson/SuperAgent-OpenCode
 ```
 
 Then point `opencode.jsonc` at the cloned directory (absolute path; Windows paths work too):
@@ -61,7 +62,7 @@ Or install from npm (`superagent-opencode` is published) — or use a CLI build 
 ```sh
 opencode plugin add superagent-opencode
 # or:
-opencode plugin add github:byjameson/SuperAgent
+opencode plugin add github:byjameson/SuperAgent-OpenCode
 ```
 
 The package exports its OpenCode server part at `./server`, and `npm run e2e:opencode-package` verifies the package-directory loading path. Restart OpenCode after installing. Data lives in `~/.superagent/engine` by default (`SUPERAGENT_DIR` or `ADAPTIVE_MEMORY_DIR` overrides it; an existing legacy `~/.adaptive-memory/engine` directory is reused automatically).
@@ -183,6 +184,7 @@ All numbers are from committed benchmark runs; full methodology, per-task tables
 |---|---|
 | **Local isolated coding suite** (10 mini-repo tasks x 3 arms, 30/30 runs passed every check; `plugin` arm used `promptOptimizer.mode: "plugin"`) | Plugin vs baseline: **fresh prompt -47.4%**, cache hit **88.9% vs 82.3%** (+6.6pp), total prompt **-16.1%**, completion **-13.2%**, estimated cost **-28.4%** (fresh $0.06/M, cached $0.003/M, output $0.24/M). Plugin vs `plugin-minimal`: fresh **-68.1%**, total prompt **-14.6%**, cache hit **+18.6pp**, completion **-15.3%**, cost **-44.5%**. |
 | **Prompt A/B** (3 repetitions x 9 tasks x 2 arms, plugin prompt vs minimal; 54 arm-runs) | Correctness identical (100% both arms). Fresh prompt **-12.4%** (pair p=.10, task-cluster p=.27), completion **-19.0%** (cluster p=.035, lower in all 3 reps), cache hit **+12.3pp** (pair p=.01, cluster p=.17). Total prompt essentially flat (-2.4%, not significant). |
+| **Rejected-request recovery** (real API, simulated 42,000-char request limit, 2026-12-31) | Baseline **1/4**, aborted at turn 2 with `400 context_length_exceeded (43,310 > 42,000)`; plugin **4/4**, **0 rejections**, recovered `RED-9042` from the lossless archive after files were deleted. Details: [`docs/BENCHMARK_REJECTION_RECOVERY.md`](docs/BENCHMARK_REJECTION_RECOVERY.md). |
 | **Deterministic compaction** (mock E2E 27/27; real-API `compaction-recall` task) | Zero summary LLM request in the plugin path. Real-API: plugin passed 3/3 runs; baseline full success 1/3 (prompt -91.2% / completion -94.3% vs baseline in fixed run 1). |
 | **Cross-session recall** (fresh session after both arms' session stores cleared; two models) | Plugin **7/7 runs passed**; baseline **0/7** (could not recall facts). |
 | **Fair archive recall** (simulated 120k-char limit, both arms 4/4) | Plugin prompt **-57.4%**, completion **-51.6%**, peak request chars **-61.6%**, main requests 9 vs 14. |
