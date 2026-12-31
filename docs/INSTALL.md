@@ -39,14 +39,14 @@ Point `opencode.jsonc` at the cloned package directory (absolute path):
 
 The repository includes the built `dist/` output, and `package.json` exports the OpenCode server part at `./server` (`dist/adapters/opencode/index.js`). `npm run e2e:opencode-package` verifies this package-directory exports path against a real OpenCode CLI (2.7.0) and a mock provider (32/32 checks).
 
-Alternatively, install the package when published to npm as `superagent-opencode`, or use a CLI build that supports Git package installs:
+Alternatively, install the npm package (`superagent-opencode` is published and `opencode plugin add superagent-opencode` was verified on OpenCode 2.7.0 in an isolated sandbox), or use a CLI build that supports Git package installs:
 
 ```sh
-opencode plugin add github:byjameson/SuperAgent
-# or: opencode plugin add superagent-opencode
+opencode plugin add superagent-opencode
+# or: opencode plugin add github:byjameson/SuperAgent
 ```
 
-Note: on the tested Windows OpenCode CLI builds (2.5.1/2.7.0), `opencode plugin add <git spec>` failed internally in `git dep preparation` (`npm-cli.js` invocation); the clone + local directory or manual bridge path works without that CLI code path. The npm tarball is built by `prepack` (`npm run build`) and includes `dist`, `docs`, `examples`, and the top-level docs. Restart OpenCode after installing.
+Note: on the tested Windows OpenCode CLI builds (2.5.1/2.7.0), `opencode plugin add <git spec>` failed internally in `git dep preparation` (`npm-cli.js` invocation), while the npm registry package and the clone + local directory / manual bridge paths work. The npm tarball is built by `prepack` (`npm run build`) and includes `dist`, `docs`, `examples`, and the top-level docs. Restart OpenCode after installing.
 
 ### Option B: manual project-local bridge (verified path)
 
