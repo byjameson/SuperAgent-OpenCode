@@ -155,6 +155,26 @@ Configuration lives in `<dataDir>/config.json` (start from [`examples/config.jso
 
 Full configuration reference: [`docs/INSTALL.md`](docs/INSTALL.md). Architecture and safety notes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`SECURITY.md`](SECURITY.md), [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
+## Compaction and system prompt behavior
+
+SuperAgent does not disable your harness's compaction.
+
+| Harness | Compaction | System prompt |
+|---|---|---|
+| OpenCode | Host compaction stays active. By default (`compaction.replaceNative: true`) the summary is produced deterministically from structured memory, with no summary LLM call; `compaction.proactive: true` asks OpenCode to compact when archived history grows past thresholds. Set `compaction.replaceNative: false` to let OpenCode's native LLM summary run; set `compaction.proactive: false` to stop proactive compaction requests. | Preserved by default (`promptOptimizer.mode: "audit"`). Opt in to `mode: "plugin"` to replace it with SuperAgent's compact stable prompt, or `"minimal"` to remove system prompt text. |
+| DeepSeek Harness | Native DSH compaction is unchanged; the adapter has no compaction hook. | Host prompt unchanged; the project memory block is added via `systemPrompt.context`. |
+| OpenAI Codex | Native Codex compaction is unchanged. | Host prompt unchanged; the memory block is added as hook `additionalContext`. |
+| Claude Code | Native Claude compaction is unchanged. | Host prompt unchanged; the memory block is added as hook `additionalContext`. |
+
+To keep OpenCode's native compaction summary and turn off proactive requests:
+
+```json
+{
+  "compaction": { "replaceNative": false, "proactive": false },
+  "promptOptimizer": { "mode": "audit" }
+}
+```
+
 ## Measured results
 
 All numbers are from committed benchmark runs; full methodology, per-task tables, and caveats are in [`docs/BENCHMARK_REAL_API.md`](docs/BENCHMARK_REAL_API.md), [`docs/BENCHMARK.md`](docs/BENCHMARK.md), and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).

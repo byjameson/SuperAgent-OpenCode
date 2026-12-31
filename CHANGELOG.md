@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.2] - 2026-12-31
+
+### Changed
+
+- **Documented compaction and system-prompt behavior across all packages.** READMEs for `superagent-opencode`, `superagent-dsh`, `superagent-codex` and `superagent-claude` now state explicitly that SuperAgent does not disable harness compaction: OpenCode keeps host compaction active and by default replaces only the summary with deterministic reconstruction (`compaction.replaceNative: true`) while proactively requesting compaction (`compaction.proactive: true`); setting `replaceNative: false` restores the native LLM summary and `proactive: false` disables proactive requests. Host system prompts stay unchanged by default (`promptOptimizer.mode: "audit"`); `"plugin"`/`"minimal"` are explicit OpenCode opt-ins. DSH/Codex/Claude leave native compaction and the host prompt untouched and only add memory context (`systemPrompt.context` / hook `additionalContext`). Added the same clarification to `docs/INSTALL.md` and `docs/KNOWN_LIMITATIONS.md`. Docs-only release; test suite unchanged (**96/96**).
+
 ## [0.2.1] - 2026-12-31
 
 ### Added

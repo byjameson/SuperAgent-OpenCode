@@ -103,6 +103,26 @@ Copy `examples/config.json` to `<dataDir>/config.json` and adjust. Key knobs:
 - `retention.redactSecrets` (core default `false`; `examples/config.json` sets `true`) and optional `retention.redactionPatterns` (regex strings) – pattern-based redaction of common API keys/tokens/Bearer headers/private-key blocks/password assignments (plus your regexes, global, replaced with `[REDACTED]`) at archive-message, archived-tool-output and memory-content ingest (FTS indexed text is redacted too). Keeping it `false` preserves a byte-lossless archive; live tool output before archiving is unchanged, and the SQLite DB/backups remain plaintext (use OS disk encryption for at rest).
 - `queue.*`, `verification.*`, `environment.*`, `retention.*` – see `docs/ARCHITECTURE.md`.
 
+### Compaction and system prompt behavior
+
+SuperAgent does not disable your harness's compaction.
+
+| Harness | Compaction | System prompt |
+|---|---|---|
+| OpenCode | Host compaction stays active. By default (`compaction.replaceNative: true`) the summary is produced deterministically from structured memory, with no summary LLM call; `compaction.proactive: true` asks OpenCode to compact when archived history grows past thresholds. Set `compaction.replaceNative: false` to let OpenCode's native LLM summary run; set `compaction.proactive: false` to stop proactive compaction requests. | Preserved by default (`promptOptimizer.mode: "audit"`). Opt in to `mode: "plugin"` to replace it with SuperAgent's compact stable prompt, or `"minimal"` to remove system prompt text. |
+| DeepSeek Harness | Native DSH compaction is unchanged; the adapter has no compaction hook. | Host prompt unchanged; the project memory block is added via `systemPrompt.context`. |
+| OpenAI Codex | Native Codex compaction is unchanged. | Host prompt unchanged; the memory block is added as hook `additionalContext`. |
+| Claude Code | Native Claude compaction is unchanged. | Host prompt unchanged; the memory block is added as hook `additionalContext`. |
+
+To keep OpenCode's native compaction summary and turn off proactive requests:
+
+```json
+{
+  "compaction": { "replaceNative": false, "proactive": false },
+  "promptOptimizer": { "mode": "audit" }
+}
+```
+
 Environment variables used by the E2E harness only (`OPENCODE_BIN`, `MOCK_API_KEY=test-key`) are not needed for normal use.
 
 ### Check that it works
