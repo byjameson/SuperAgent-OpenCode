@@ -179,6 +179,17 @@ npm run dsh:plugin -- --out C:\dsh-plugins\superagent-dsh --data-dir C:\dsh-memo
 
 The generated package (`package.json` + `index.mjs`) re-exports the compiled Cordis adapter by absolute file URL. The plugin registers `memory`, `memory_search`, `history` on `ctx.tools` (tool calls derive project/session from the calling agent/session), injects a project-scoped `<adaptive-memory>` context block via `systemPrompt.context`, and listens to `session/event` to journal user messages (`user/message`), archive tool results (`tool/result`) and mark prompts processed (`turn/end`). The injected prompt context is project-scoped (session-scoped records remain accessible through the tools); DSH compaction stays native and is not replaced by this adapter yet.
 
+## 2d. Separate Claude Code plugin (MCP + lifecycle hooks)
+
+The standalone Claude Code plugin/marketplace is published at [byjameson/SuperAgent-Claude](https://github.com/byjameson/SuperAgent-Claude). Install from Claude Code:
+
+```text
+/plugin marketplace add byjameson/SuperAgent-Claude
+/plugin install superagent@superagent-marketplace
+```
+
+Or from a shell: `claude plugin install superagent --marketplace byjameson/SuperAgent-Claude`. For local development from this repository, generate the plugin/marketplace files with `npm run claude:plugin -- --out <dir>` and run `claude --plugin-dir <dir>`. The plugin exposes `memory`/`memory_search`/`history` through a stdio MCP server (`.mcp.json` using `${CLAUDE_PLUGIN_ROOT}`) and registers `SessionStart`, `UserPromptSubmit`, `PostToolUse`, `Stop`, `SessionEnd` hooks (`hooks/hooks.json`). Hook/MCP input and output follow the Claude Code hook schema; errors are fail-open. Like the Codex adapter it cannot rewrite the outgoing request or replace native compaction; it provides the shared memory/archive core, tools and context injection.
+
 **Using the OpenCode API in DSH:** pi-ai ships an `opencode` provider (`https://opencode.ai/zen`, key env `OPENCODE_API_KEY`). Merge `examples/dsh-settings.opencode-api.yaml` into `$DSH_HOME/settings.yaml` (or the profile config) and set `OPENCODE_API_KEY` from your OpenCode auth/environment. Keep keys out of the settings file. You can point `agent-default-model` at any model advertised by the `opencode` catalog; OpenCode credentials/environment are a separate source from DSH's own `.credentials.yaml`.
 
 ## 3. CLI

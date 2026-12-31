@@ -1,0 +1,394 @@
+/**
+ * Claude Code adapter for SuperAgent.
+ *
+ * Claude plugins are not OpenCode plugins: Claude loads a manifest with MCP servers
+ * and lifecycle hooks (JSON on stdin/stdout). This adapter therefore exposes:
+ *  - `handleClaudeHook`: SessionStart/UserPromptSubmit/PostToolUse/Stop/SessionEnd;
+ *  - `createClaudeMcpServer`: a stdio MCP tool server (`memory`, `memory_search`, `history`);
+ *  - `writeClaudeMarketplace`: generates a local Claude plugin + marketplace folder.
+ *
+ * The core stays harness-agnostic; this module contains no Claude imports and all
+ * failures are fail-open (a hook error never breaks the Claude session).
+ */
+import { statSync } from "node:fs";
+import { isAbsolute, normalize, relative, resolve } from "node:path";
+import { MemoryEngine } from "../../core/engine.js";
+import { sha256 } from "../../core/ids.js";
+import { MemoryToolService, MEMORY_TOOL_SCHEMAS } from "../../core/tools-service.js";
+export const CLAUDE_ADAPTER_ID = "superagent-claude";
+export const CLAUDE_ADAPTER_VERSION = "0.1.0";
+export const CLAUDE_SESSION_META_KEY = "claude_session_context";
+const MAX_TRACKED_FILE_BYTES = 2_000_000;
+const MEMORY_USAGE_HINT = "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
+export function claudeProjectId(projectDir) {
+    const normalized = projectDir.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+    return `dir_${sha256(normalized).slice(0, 16)}`;
+}
+export function buildClaudeMemoryContext(blockText) {
+    return `<adaptive-memory>\n${blockText}\n${MEMORY_USAGE_HINT}\n</adaptive-memory>`;
+}
+function truncateText(text, max) {
+    const limit = Math.max(1_000, max);
+    if (text.length <= limit)
+        return text;
+    return `${text.slice(0, limit)}\n...[truncated ${text.length - limit} chars by SuperAgent archive limit]`;
+}
+function openClaudeEngine(env = process.env) {
+    return new MemoryEngine({
+        dataDir: env.ADAPTIVE_MEMORY_DIR || undefined,
+        configPath: env.ADAPTIVE_MEMORY_CONFIG || undefined,
+    });
+}
+function rememberSession(engine, sessionId, cwd, projectId) {
+    try {
+        engine.db.run("INSERT OR REPLACE INTO meta(key, value) VALUES(?, ?)", CLAUDE_SESSION_META_KEY, JSON.stringify({ sessionId, cwd, projectId, updatedAt: Date.now() }));
+    }
+    catch {
+        // best-effort context for the separate MCP server process
+    }
+}
+function jsonSafe(value) {
+    if (typeof value === "string")
+        return value;
+    try {
+        return JSON.stringify(value);
+    }
+    catch {
+        return String(value);
+    }
+}
+function toolResponseText(response) {
+    if (typeof response === "string")
+        return response;
+    if (response && typeof response === "object") {
+        const rec = response;
+        if (typeof rec.text === "string")
+            return rec.text;
+        if (typeof rec.output === "string")
+            return rec.output;
+        if (typeof rec.content === "string")
+            return rec.content;
+        if (Array.isArray(rec.content)) {
+            const parts = rec.content
+                .map((p) => {
+                if (typeof p === "string")
+                    return p;
+                if (p && typeof p === "object") {
+                    const part = p;
+                    if (typeof part.text === "string")
+                        return part.text;
+                }
+                return "";
+            })
+                .filter(Boolean);
+            if (parts.length)
+                return parts.join("\n");
+        }
+        return jsonSafe(response);
+    }
+    return "";
+}
+function toolResponseIsError(response) {
+    if (!response || typeof response !== "object")
+        return false;
+    const rec = response;
+    return rec.isError === true || rec.is_error === true || rec.status === "error";
+}
+function extractFileCandidates(input) {
+    const out = [];
+    const push = (v) => {
+        if (typeof v === "string" && v.trim())
+            out.push(v.trim());
+        else if (Array.isArray(v)) {
+            for (const item of v)
+                push(item);
+        }
+        else if (v && typeof v === "object") {
+            const rec = v;
+            for (const key of ["path", "filePath", "filepath", "file_path", "file", "filename", "target"])
+                push(rec[key]);
+        }
+    };
+    if (input && typeof input === "object") {
+        const obj = input;
+        for (const key of ["path", "filePath", "filepath", "file_path", "path", "file", "filename", "target"])
+            push(obj[key]);
+        for (const key of ["files", "paths", "filePaths", "file_paths"])
+            push(obj[key]);
+    }
+    return [...new Set(out)].slice(0, 8);
+}
+function trackFilesFromInput(engine, projectId, projectDir, input) {
+    for (const raw of extractFileCandidates(input)) {
+        try {
+            const abs = isAbsolute(raw) ? normalize(raw) : resolve(projectDir, raw);
+            const rel = relative(projectDir, abs);
+            if (!rel || rel.startsWith("..") || isAbsolute(rel))
+                continue;
+            const st = statSync(abs);
+            if (!st.isFile() || st.size > MAX_TRACKED_FILE_BYTES)
+                continue;
+            engine.trackFile(projectId, abs);
+        }
+        catch {
+            // best-effort tracking only
+        }
+    }
+}
+function memoryBlockOption(cfg) {
+    return {
+        maxTokens: cfg.memoryInjection.maxTokens,
+        maxRecords: cfg.memoryInjection.maxRecords,
+        minImportance: cfg.memoryInjection.minImportance,
+        includeCategories: cfg.memoryInjection.includeCategories,
+        autoRetrieveLimit: cfg.memoryInjection.autoRetrieveLimit,
+        taskSelection: cfg.memoryInjection.taskSelection,
+        focusedFallbackRecords: cfg.memoryInjection.focusedFallbackRecords,
+    };
+}
+/**
+ * Handles one Claude lifecycle hook event. The process is expected to read the
+ * JSON event from stdin (see hook.ts) and print the returned `output` as JSON.
+ */
+export function handleClaudeHook(rawEvent, env = process.env) {
+    const ev = rawEvent && typeof rawEvent === "object" ? rawEvent : null;
+    if (!ev)
+        return {};
+    const eventName = String(ev.hook_event_name ?? "");
+    const cwd = String(ev.cwd || process.cwd());
+    const projectId = claudeProjectId(cwd);
+    const sessionId = String(ev.session_id || "unknown");
+    let engine;
+    try {
+        engine = openClaudeEngine(env);
+        if (!engine.cfg.enabled)
+            return {};
+        const cfg = engine.cfg;
+        rememberSession(engine, sessionId, cwd, projectId);
+        if (eventName === "SessionStart") {
+            return {};
+        }
+        if (eventName === "UserPromptSubmit") {
+            const prompt = typeof ev.prompt === "string" ? ev.prompt : "";
+            const turnId = String(ev.turn_id || "");
+            const messageId = `claude:${sessionId}:${turnId || sha256(prompt).slice(0, 16)}`;
+            const res = engine.journalMessage({
+                messageId,
+                sessionId,
+                projectId,
+                role: "user",
+                content: prompt,
+                attachments: [],
+                metadata: { source: "claude", turnId },
+                delivery: "steer",
+            });
+            if (!res.duplicate) {
+                engine.checkpoints.create({
+                    sessionId,
+                    projectId,
+                    messageId,
+                    seq: res.message.seq,
+                    label: `before prompt: ${prompt.replace(/\s+/g, " ").slice(0, 80)}`,
+                });
+                engine.metrics.recordEvent("prompt_journaled", { sessionId, projectId, data: { seq: res.message.seq, chars: prompt.length, delivery: "steer" } });
+            }
+            else {
+                engine.metrics.recordEvent("duplicate_message", { sessionId, projectId, data: { messageId } });
+            }
+            if (!cfg.memoryInjection.enabled)
+                return {};
+            const block = engine.retrieval.buildMemoryBlock({
+                projectId,
+                sessionId,
+                branchId: sessionId,
+                ...memoryBlockOption(cfg),
+                queryText: prompt,
+                now: Date.now(),
+            });
+            if (!block.text)
+                return {};
+            return {
+                output: {
+                    hookSpecificOutput: {
+                        hookEventName: "UserPromptSubmit",
+                        additionalContext: buildClaudeMemoryContext(block.text),
+                    },
+                },
+            };
+        }
+        if (eventName === "PostToolUse") {
+            const callId = String(ev.tool_use_id || "");
+            const tool = String(ev.tool_name || "tool");
+            if (cfg.retention.archiveMessages && callId) {
+                const existing = engine.archive.findToolOutputByCallId(sessionId, callId);
+                if (!existing) {
+                    const content = toolResponseText(ev.tool_response);
+                    if (content) {
+                        engine.archive.archiveToolOutput({
+                            id: `out_${sha256(`${sessionId}|${callId}`).slice(0, 20)}`,
+                            sessionId,
+                            projectId,
+                            tool,
+                            callId,
+                            messageId: null,
+                            content: truncateText(content, cfg.retention.maxToolOutputBytes),
+                            exitCode: toolResponseIsError(ev.tool_response) ? 1 : null,
+                        });
+                        engine.metrics.recordEvent("tool_output_archived", { sessionId, projectId, data: { tool, callId, bytes: content.length } });
+                    }
+                }
+            }
+            if (cfg.environment.trackToolFiles)
+                trackFilesFromInput(engine, projectId, cwd, ev.tool_input);
+            return {};
+        }
+        if (eventName === "Stop") {
+            const turnId = String(ev.turn_id || "");
+            try {
+                const ids = engine.journal
+                    .listMessages(sessionId)
+                    .filter((m) => ["received", "queued", "in_flight", "provider_accepted", "failed", "delivery_unknown"].includes(m.state))
+                    .map((m) => m.messageId);
+                if (ids.length) {
+                    const pending = engine.journal.listMessages(sessionId).filter((m) => ids.includes(m.messageId) && m.state !== "in_flight" && m.state !== "provider_accepted").map((m) => m.messageId);
+                    if (pending.length)
+                        engine.markInFlight(pending, `claude:${sessionId}:${turnId || "stop"}`);
+                    engine.markProcessed(ids);
+                }
+            }
+            catch {
+                // journal state update is best-effort
+            }
+            return {};
+        }
+        if (eventName === "SessionEnd") {
+            try {
+                engine.verify(projectId);
+            }
+            catch {
+                // verification is best-effort
+            }
+            return {};
+        }
+        return {};
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        try {
+            engine?.metrics.recordEvent("adapter_error", { sessionId, projectId, data: { where: `claude-hook:${eventName}`, message: message.slice(0, 500) } });
+        }
+        catch {
+            // ignore metrics failure
+        }
+        return { warning: { where: `claude-hook:${eventName}`, message } };
+    }
+    finally {
+        try {
+            engine?.close();
+        }
+        catch {
+            // ignore close failure
+        }
+    }
+}
+function readSessionContext(engine) {
+    let stored;
+    try {
+        const row = engine.db.get("SELECT value FROM meta WHERE key = ?", CLAUDE_SESSION_META_KEY);
+        if (row?.value)
+            stored = JSON.parse(row.value);
+    }
+    catch {
+        stored = undefined;
+    }
+    const cwd = typeof stored?.cwd === "string" && stored.cwd ? stored.cwd : process.cwd();
+    const projectId = typeof stored?.projectId === "string" && stored.projectId ? stored.projectId : claudeProjectId(cwd);
+    const sessionId = typeof stored?.sessionId === "string" && stored.sessionId ? stored.sessionId : null;
+    return { sessionId, cwd, projectId, projectDir: cwd };
+}
+/**
+ * Pure-ish MCP JSON-RPC request handler. `engine` is opened lazily for the
+ * lifetime of the stdio server; `close()` releases it.
+ */
+export function createClaudeMcpServer(env = process.env) {
+    let engine = null;
+    let toolService = null;
+    const getEngine = () => {
+        if (!engine) {
+            engine = openClaudeEngine(env);
+            toolService = new MemoryToolService(engine);
+        }
+        return engine;
+    };
+    const toolContext = () => {
+        const e = getEngine();
+        const ctx = readSessionContext(e);
+        return { projectId: ctx.projectId, sessionId: ctx.sessionId, branchId: ctx.sessionId ?? undefined, agent: "claude-code", projectDir: ctx.projectDir };
+    };
+    const executeTool = (name, input) => {
+        getEngine();
+        const ctx = toolContext();
+        if (name === "memory")
+            return toolService.memory(input, ctx);
+        if (name === "memory_search")
+            return toolService.memorySearch(input, ctx);
+        if (name === "history")
+            return toolService.history(input, ctx);
+        return { content: JSON.stringify({ ok: false, error: `unknown tool: ${name}` }), isError: true };
+    };
+    const handle = (message) => {
+        const msg = message && typeof message === "object" ? message : null;
+        if (!msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string")
+            return null;
+        const id = msg.id === undefined ? null : msg.id;
+        const isNotification = msg.id === undefined;
+        const params = (msg.params ?? {});
+        const respond = (result) => (isNotification ? null : { jsonrpc: "2.0", id, result });
+        const fail = (code, text) => (isNotification ? null : { jsonrpc: "2.0", id, error: { code, message: text } });
+        try {
+            if (msg.method === "initialize") {
+                return respond({
+                    protocolVersion: typeof params.protocolVersion === "string" && params.protocolVersion ? params.protocolVersion : "2025-06-18",
+                    capabilities: { tools: {} },
+                    serverInfo: { name: CLAUDE_ADAPTER_ID, version: CLAUDE_ADAPTER_VERSION },
+                });
+            }
+            if (msg.method === "notifications/initialized" || msg.method === "notifications/cancelled")
+                return null;
+            if (msg.method === "ping")
+                return respond({});
+            if (msg.method === "tools/list") {
+                return respond({
+                    tools: Object.values(MEMORY_TOOL_SCHEMAS).map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })),
+                });
+            }
+            if (msg.method === "tools/call") {
+                const name = typeof params.name === "string" ? params.name : "";
+                const args = params.arguments ?? {};
+                const result = executeTool(name, args);
+                return respond({ content: [{ type: "text", text: result.content }], isError: result.isError === true });
+            }
+            if (msg.method === "resources/list")
+                return respond({ resources: [] });
+            if (msg.method === "prompts/list")
+                return respond({ prompts: [] });
+            return fail(-32601, `method not found: ${msg.method}`);
+        }
+        catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            fail(-32603, message);
+            return isNotification ? null : { jsonrpc: "2.0", id, error: { code: -32603, message } };
+        }
+    };
+    const close = () => {
+        try {
+            engine?.close();
+        }
+        catch {
+            // ignore
+        }
+        engine = null;
+        toolService = null;
+    };
+    return { handle, close, executeTool };
+}

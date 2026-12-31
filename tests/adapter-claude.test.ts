@@ -1,0 +1,204 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { MemoryEngine } from "../src/core/index.ts";
+import { createClaudeMcpServer, handleClaudeHook, claudeProjectId } from "../src/adapters/claude/index.ts";
+import { writeClaudePlugin } from "../src/adapters/claude/plugin.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = join(here, "..");
+
+test("Claude Code hooks journal prompts, inject memory context, archive tool outputs and mark processed", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-claude-hooks-"));
+  const cwd = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(cwd, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  writeFileSync(join(cwd, "file.txt"), "hello", "utf8");
+  const env = { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir };
+  try {
+    const first = handleClaudeHook(
+      { hook_event_name: "UserPromptSubmit", session_id: "s_claude", turn_id: "t1", cwd, prompt: "Remember the project uses Claude hooks." },
+      env,
+    );
+    assert.equal(first.warning, undefined);
+    assert.equal(first.output, undefined);
+
+    const mcp = createClaudeMcpServer(env);
+    try {
+      const init = mcp.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } });
+      assert.equal((init?.result as any)?.serverInfo?.name, "superagent-claude");
+      const inserted = mcp.handle({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: {
+          name: "memory",
+          arguments: { ops: [{ op: "insert", record: { category: "Known Facts", content: "Claude Code uses lifecycle hooks.", importance: 0.9 } }] },
+        },
+      });
+      const payload = JSON.parse((inserted?.result as any).content[0].text);
+      assert.equal(payload.ok, true);
+    } finally {
+      mcp.close();
+    }
+
+    const second = handleClaudeHook(
+      { hook_event_name: "UserPromptSubmit", session_id: "s_claude", turn_id: "t2", cwd, prompt: "What does Claude Code use?" },
+      env,
+    );
+    const context = (second.output as any)?.hookSpecificOutput?.additionalContext as string;
+    assert.match(context, /<adaptive-memory>/);
+    assert.match(context, /Claude Code uses lifecycle hooks\./);
+
+    const archived = handleClaudeHook(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "s_claude",
+        turn_id: "t2",
+        cwd,
+        tool_name: "Bash",
+        tool_use_id: "call_claude_1",
+        tool_input: { path: "file.txt" },
+        tool_response: { content: [{ type: "text", text: "tool output hello from claude" }] },
+      },
+      env,
+    );
+    assert.equal(archived.warning, undefined);
+
+    const stopped = handleClaudeHook({ hook_event_name: "Stop", session_id: "s_claude", cwd, stop_hook_active: false }, env);
+    assert.equal(stopped.warning, undefined);
+    const ended = handleClaudeHook({ hook_event_name: "SessionEnd", session_id: "s_claude", cwd, reason: "other" }, env);
+    assert.equal(ended.warning, undefined);
+    const duplicate = handleClaudeHook({ hook_event_name: "UserPromptSubmit", session_id: "s_claude", turn_id: "t1", cwd, prompt: "Remember the project uses Claude hooks." }, env);
+    assert.equal(duplicate.warning, undefined);
+
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      const messages = engine.journal.listMessages("s_claude");
+      assert.equal(messages.length, 2);
+      assert.ok(messages.every((m) => m.state === "processed"));
+      assert.equal(engine.checkpoints.list("s_claude").length, 2);
+      const record = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM memories WHERE project_id = ? AND status = 'active'", claudeProjectId(cwd));
+      assert.equal(record?.c, 1);
+      const toolRow = engine.db.get<{ id: string; tool: string; bytes: number }>("SELECT id, tool, bytes FROM tool_outputs WHERE session_id = 's_claude' AND call_id = 'call_claude_1'");
+      assert.equal(toolRow?.tool, "Bash");
+      assert.ok((toolRow?.bytes ?? 0) > 0);
+      assert.ok(engine.db.get("SELECT 1 AS present FROM file_states WHERE project_id = ? AND path LIKE ?", claudeProjectId(cwd), "%file.txt"));
+      const errors = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'adapter_error'");
+      assert.equal(errors?.c, 0);
+    } finally {
+      engine.close();
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("Claude MCP server lists tools and executes memory_search/history", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-claude-mcp-"));
+  const cwd = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(cwd, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const env = { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir };
+  try {
+    handleClaudeHook({ hook_event_name: "UserPromptSubmit", session_id: "s_claude_mcp", turn_id: "t1", cwd, prompt: "Save the architecture note." }, env);
+    handleClaudeHook(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "s_claude_mcp",
+        cwd,
+        tool_name: "read",
+        tool_use_id: "call_mcp_1",
+        tool_input: {},
+        tool_response: { content: [{ type: "text", text: "ARCHIVE_SECRET_42" }] },
+      },
+      env,
+    );
+    const mcp = createClaudeMcpServer(env);
+    try {
+      const list = mcp.handle({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+      const names = ((list?.result as any)?.tools ?? []).map((t: any) => t.name);
+      assert.deepEqual(names.sort(), ["history", "memory", "memory_search"]);
+      mcp.handle({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "memory", arguments: { ops: [{ op: "insert", record: { category: "Architecture", content: "SQLite + FTS5 engine", importance: 0.8 } }] } },
+      });
+      const search = mcp.handle({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "memory_search", arguments: { query: "SQLite FTS5" } } });
+      const searchPayload = JSON.parse((search?.result as any).content[0].text);
+      assert.equal(searchPayload.ok, true);
+      assert.ok(searchPayload.results.some((r: any) => r.content.includes("SQLite + FTS5 engine")));
+      const history = mcp.handle({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "history", arguments: { action: "search", query: "ARCHIVE_SECRET_42" } } });
+      const historyPayload = JSON.parse((history?.result as any).content[0].text);
+      assert.equal(historyPayload.ok, true);
+      assert.ok(historyPayload.results.length >= 1);
+      assert.deepEqual(mcp.handle({ jsonrpc: "2.0", id: 5, method: "ping" })?.result, {});
+      assert.equal(mcp.handle({ jsonrpc: "2.0", method: "notifications/initialized" }), null);
+    } finally {
+      mcp.close();
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("Claude Code plugin generator writes manifest, marketplace, MCP, hooks and skill; hook CLI responds", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-claude-plugin-"));
+  const dataDir = join(root, "data");
+  const cwd = join(root, "proj");
+  mkdirSync(dataDir, { recursive: true });
+  mkdirSync(cwd, { recursive: true });
+  try {
+    const generated = writeClaudePlugin(root, { version: "0.1.0" });
+    assert.ok(existsSync(generated.manifestPath));
+    assert.ok(existsSync(generated.marketplacePath));
+    const manifest = JSON.parse(readFileSync(generated.manifestPath, "utf8"));
+    assert.equal(manifest.name, "superagent");
+    assert.equal(manifest.version, "0.1.0");
+    assert.equal(manifest.license, "MIT");
+    const marketplace = JSON.parse(readFileSync(generated.marketplacePath, "utf8"));
+    assert.equal(marketplace.name, "superagent-marketplace");
+    assert.equal(marketplace.plugins[0].source, "./");
+    const mcp = JSON.parse(readFileSync(generated.mcpPath, "utf8"));
+    assert.match(mcp.mcpServers.superagent.args[0], /\$\{CLAUDE_PLUGIN_ROOT\}\/dist\/adapters\/claude\/mcp-server\.js$/);
+    const hooks = JSON.parse(readFileSync(generated.hooksPath, "utf8"));
+    for (const event of ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SessionEnd"]) {
+      assert.ok(Array.isArray(hooks.hooks[event]) && hooks.hooks[event].length > 0, `missing hook event ${event}`);
+      assert.match(hooks.hooks[event][0].hooks[0].command, /CLAUDE_PLUGIN_ROOT.*adapters\/claude\/hook\.js/);
+    }
+    assert.ok(existsSync(join(root, "skills", "superagent-memory", "SKILL.md")));
+
+    const hookScript = join(repoRoot, "src", "adapters", "claude", "hook.ts");
+    const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", hookScript], {
+      input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s_cli", turn_id: "t1", cwd, prompt: "Hello via Claude hook CLI" }),
+      env: { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir },
+      encoding: "utf8",
+      timeout: 30_000,
+    });
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(res.stdout.trim(), "");
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      assert.equal(engine.journal.getMessage("claude:s_cli:t1")?.content, "Hello via Claude hook CLI");
+    } finally {
+      engine.close();
+    }
+    const bad = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", hookScript], {
+      input: "{not-json",
+      env: { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir },
+      encoding: "utf8",
+      timeout: 30_000,
+    });
+    assert.equal(bad.status, 0);
+    assert.equal(bad.stdout.trim(), "");
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});

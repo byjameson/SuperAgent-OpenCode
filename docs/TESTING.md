@@ -6,7 +6,7 @@ Everything here runs offline and costs nothing. Tests never touch your real Open
 
 | Command | What it runs | Last verified result |
 |---|---|---|
-| `npm test` | Unit + integration tests (`node --test`), 15 test files | **93/93 pass** |
+| `npm test` | Unit + integration tests (`node --test`), 16 test files | **96/96 pass** |
 | `npm run typecheck` | `tsc --noEmit` (dev deps only) | **0 errors** |
 | `npm run build` / `npm pack --dry-run` | Compiles `src/` → `dist/` for npm package exports/bin (`prepack` runs build) and verifies the tarball | **exit 0**; 149-file / 1.4 MB tarball (304.7 kB packed; latest dry-run); installed from local tarball: CLI `.bin/adaptive-memory-engine help` and `import("adaptive-memory-engine")` / `"/opencode"` work under Node 24 (packaging fix after Node refused `.ts` under `node_modules`) |
 | `npm run bench:offline` | Deterministic A/B benchmark (simulated session, real `compileContext`), writes `benchmark/results-offline.json` and `docs/BENCHMARK_OFFLINE.md` | **exit 0**, see `docs/BENCHMARK.md` |

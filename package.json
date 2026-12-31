@@ -24,6 +24,8 @@
     "opencode",
     "opencode-plugin",
     "superagent",
+    "codex-plugin",
+    "claude-code-plugin",
     "sqlite",
     "llm"
   ],
@@ -58,6 +60,14 @@
     "./codex/plugin": {
       "types": "./dist/adapters/codex/plugin.d.ts",
       "default": "./dist/adapters/codex/plugin.js"
+    },
+    "./claude": {
+      "types": "./dist/adapters/claude/index.d.ts",
+      "default": "./dist/adapters/claude/index.js"
+    },
+    "./claude/plugin": {
+      "types": "./dist/adapters/claude/plugin.d.ts",
+      "default": "./dist/adapters/claude/plugin.js"
     },
     "./deepseek-harness": {
       "types": "./dist/adapters/deepseek-harness/index.d.ts",
@@ -101,6 +111,7 @@
     "e2e:late-attach-full": "node benchmark/e2e-late-attach-full-mock.mjs",
     "e2e:revert-fork": "node benchmark/e2e-revert-fork-mock.mjs",
     "codex:plugin": "node --disable-warning=ExperimentalWarning src/adapters/codex/install.ts",
+    "claude:plugin": "node --disable-warning=ExperimentalWarning src/adapters/claude/install.ts",
     "dsh:plugin": "node --disable-warning=ExperimentalWarning src/adapters/deepseek-harness/install.ts",
     "bench:real": "node benchmark/real-api-ab.mjs",
     "bench:multi": "node benchmark/multi-rep-ab.mjs",

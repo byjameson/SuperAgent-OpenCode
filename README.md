@@ -7,7 +7,7 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
 [![OpenCode](https://img.shields.io/badge/OpenCode-2.5.1%20%7C%202.6.7%20%7C%202.7.0-blue.svg)](docs/INSTALL.md)
 
-Local-first memory, lossless archive, and cache-stable context compilation for coding agents. This repository is the **OpenCode plugin** (plus the shared core and experimental Codex adapter); the standalone **DeepSeek Harness plugin** is published at [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH).
+Local-first memory, lossless archive, and cache-stable context compilation for coding agents. This repository is the **OpenCode plugin** plus the shared core and Codex/Claude adapters; the standalone harness plugins are published at [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH), [byjameson/SuperAgent-Codex](https://github.com/byjameson/SuperAgent-Codex), and [byjameson/SuperAgent-Claude](https://github.com/byjameson/SuperAgent-Claude).
 
 **No second LLM. No embeddings. No network calls. No telemetry. Zero runtime dependencies.** The main agent decides what is worth remembering; SuperAgent archives everything losslessly and keeps the outgoing request small, bounded, and cache-friendly.
 
@@ -21,7 +21,7 @@ Coding agents burn most of their context on old tool outputs, repeated file read
 - **Deterministic compaction replacement.** When OpenCode asks to compact, the plugin reconstructs a structured summary from memory, recent prompts, archive notes, and open issues - **zero summary LLM calls**.
 - **Proactive compaction guard.** While active, the plugin tracks raw archived history growth since the last compaction and asks OpenCode to compact when it crosses configurable thresholds (`compaction.proactive*`), preventing the "disable the plugin on a huge old session → provider 400" footgun.
 - **`/memory` TUI status screen.** The TUI part registers `/memory` (and `superagent` alias) and shows memory counts, archive size, requests, cache hit, tokens, cost, compaction events, and the last compile plan from a lightweight status snapshot (no DB access in the TUI process).
-- **Harness-agnostic core.** OpenCode is the primary target; Codex (MCP + lifecycle hooks) and DeepSeek Harness (Cordis plugin) adapters live separately.
+- **Harness-agnostic core.** OpenCode is the primary target; Codex and Claude Code (MCP + lifecycle hooks) and DeepSeek Harness (Cordis plugin) adapters live separately.
 
 ```text
 OpenCode request
@@ -80,22 +80,34 @@ Start OpenCode in that project. For a global install, place the same bridge in `
 
 The standalone DSH plugin lives in its own repository: [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH). It exposes the same `memory`, `memory_search`, and `history` tools as a Cordis plugin (`superagent-dsh`) and injects the project memory block through `systemPrompt.context`.
 
-### Codex adapter (experimental)
+### Codex plugin (OpenAI)
 
-Codex support is generated from this repository after `npm run build`:
+The standalone Codex plugin marketplace is [byjameson/SuperAgent-Codex](https://github.com/byjameson/SuperAgent-Codex):
 
 ```sh
-npm run codex:plugin -- --out <dir> --data-dir <dataDir>
-codex plugin marketplace add <dir>
-codex plugin add superagent@adaptive-local
+codex plugin marketplace add byjameson/SuperAgent-Codex
+codex plugin add superagent@superagent-marketplace
 ```
 
-See [`docs/INSTALL.md`](docs/INSTALL.md) for details. The Codex adapter has partial parity (no request-rewriting or compaction replacement outside OpenCode).
+Local generation from this repository is also available: `npm run codex:plugin -- --out <dir> --data-dir <dataDir>`.
+
+### Claude Code plugin
+
+The standalone Claude Code plugin marketplace is [byjameson/SuperAgent-Claude](https://github.com/byjameson/SuperAgent-Claude):
+
+```text
+/plugin marketplace add byjameson/SuperAgent-Claude
+/plugin install superagent@superagent-marketplace
+```
+
+Local generation from this repository: `npm run claude:plugin -- --out <dir>`.
+
+Codex and Claude Code adapters provide the shared memory/archive core + MCP tools + lifecycle hooks (partial parity: hooks can add context but do not rewrite requests or replace native compaction outside OpenCode).
 
 ### Verify and inspect
 
 ```sh
-npm test             # 93 unit/integration tests
+npm test             # 96 unit/integration tests
 npm run typecheck
 npm run build
 npm run cli -- stats --data-dir "$HOME/.superagent/engine"
@@ -164,7 +176,7 @@ Public project data as of December 2026; this is a feature/positioning compariso
 
 | Project | Primary focus | Extra LLM / embeddings | Lossless archive + recall | Deterministic compaction (no summary call) | Harnesses |
 |---|---|---|---|---|---|
-| **SuperAgent** (this repo) | Structured memory + lossless archive + cache-stable context compiler | No second LLM, no embeddings | Yes (SQLite/FTS5 + `history`) | Yes | OpenCode, DeepSeek Harness, Codex |
+| **SuperAgent** (this repo) | Structured memory + lossless archive + cache-stable context compiler | No second LLM, no embeddings | Yes (SQLite/FTS5 + `history`) | Yes | OpenCode, DeepSeek Harness, Codex, Claude Code |
 | [opencode-dynamic-context-pruning](https://github.com/Tarquinen/opencode-dynamic-context-pruning) | Model-driven context pruning and tool-output pruning | Model-driven pruning calls | Limited | No | OpenCode |
 | [opencode-mem](https://github.com/tickernelz/opencode-mem) | Persistent vector memory, auto-capture, user profile, web UI | Background LLM + local embeddings | Memory store; not a request-time lossless archive | No | OpenCode |
 | [opencode-acp](https://github.com/ranxianglei/opencode-acp) / [billion-context](https://github.com/ranxianglei/billion-context) | Model-driven hierarchical context compression | Model-driven compression | Compressed context, not full lossless archive | No | OpenCode, pi, omp |
@@ -194,8 +206,9 @@ Public project data as of December 2026; this is a feature/positioning compariso
 src/core/                  harness-independent engine (SQLite memory, archive, context compiler, budget, prompt optimizer, checkpoints, CLI)
 src/adapters/opencode/     OpenCode adapter (plugin object, message analysis, compaction replacement, TUI /memory part, status snapshot)
 src/adapters/codex/        Codex MCP server + hook CLI + local marketplace generator
+src/adapters/claude/       Claude Code MCP server + hook CLI + plugin/marketplace generator
 src/adapters/deepseek-harness/  DeepSeek Harness Cordis plugin + package generator
-tests/                     93 node:test tests
+tests/                     96 node:test tests
 benchmark/                 offline/task-focus/perf/real-API A/B, multi-rep/task-pack orchestrator + real OpenCode mock E2E suites
 docs/                      architecture, install, benchmarks, testing, known limitations, rollback
 ```
