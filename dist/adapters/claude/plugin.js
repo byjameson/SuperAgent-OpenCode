@@ -72,6 +72,7 @@ export function writeClaudePlugin(rootDir, options = {}) {
         hooks: {
             SessionStart: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10 }] }],
             UserPromptSubmit: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10 }] }],
+            PreCompact: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10 }] }],
             PostToolUse: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10 }] }],
             Stop: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10 }] }],
             SessionEnd: [{ hooks: [{ type: "command", command: hookCommand, timeout: 3 }] }],

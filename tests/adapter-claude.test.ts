@@ -174,7 +174,7 @@ test("Claude Code plugin generator writes manifest, marketplace, MCP, hooks and 
     const mcp = JSON.parse(readFileSync(generated.mcpPath, "utf8"));
     assert.match(mcp.mcpServers.superagent.args[0], /\$\{CLAUDE_PLUGIN_ROOT\}\/dist\/adapters\/claude\/mcp-server\.js$/);
     const hooks = JSON.parse(readFileSync(generated.hooksPath, "utf8"));
-    for (const event of ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SessionEnd"]) {
+    for (const event of ["SessionStart", "UserPromptSubmit", "PreCompact", "PostToolUse", "Stop", "SessionEnd"]) {
       assert.ok(Array.isArray(hooks.hooks[event]) && hooks.hooks[event].length > 0, `missing hook event ${event}`);
       assert.match(hooks.hooks[event][0].hooks[0].command, /CLAUDE_PLUGIN_ROOT.*adapters\/claude\/hook\.js/);
     }
@@ -203,6 +203,134 @@ test("Claude Code plugin generator writes manifest, marketplace, MCP, hooks and 
     });
     assert.equal(bad.status, 0);
     assert.equal(bad.stdout.trim(), "");
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("Claude PreCompact instructions, post-compact memory injection, and large tool-output compression", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-claude-compact-"));
+  const cwd = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(cwd, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const env = { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir };
+  try {
+    handleClaudeHook({ hook_event_name: "UserPromptSubmit", session_id: "s_claude_compact", turn_id: "t1", cwd, prompt: "Remember the project uses bun." }, env);
+    const mcp = createClaudeMcpServer(env);
+    try {
+      mcp.handle({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "memory", arguments: { ops: [{ op: "insert", record: { category: "Known Facts", content: "Compaction keeps structured memory.", importance: 0.9 } }] } },
+      });
+    } finally {
+      mcp.close();
+    }
+
+    const pre = handleClaudeHook(
+      { hook_event_name: "PreCompact", session_id: "s_claude_compact", cwd, trigger: "auto", custom_instructions: "keep the deploy code" },
+      env,
+    );
+    assert.equal(pre.warning, undefined);
+    assert.ok(typeof pre.stdout === "string");
+    assert.match(pre.stdout!, /SuperAgent compaction instructions/);
+    assert.match(pre.stdout!, /Compaction keeps structured memory\./);
+    assert.match(pre.stdout!, /Remember the project uses bun\./);
+    assert.match(pre.stdout!, /keep the deploy code/);
+    assert.ok(pre.stdout!.length <= 10000);
+
+    const compactStart = handleClaudeHook({ hook_event_name: "SessionStart", session_id: "s_claude_compact", cwd, source: "compact" }, env);
+    const compactCtx = (compactStart.output as any)?.hookSpecificOutput?.additionalContext as string;
+    assert.match(compactCtx, /<adaptive-memory>/);
+    assert.match(compactCtx, /Compaction keeps structured memory\./);
+    const normalStart = handleClaudeHook({ hook_event_name: "SessionStart", session_id: "s_claude_compact", cwd, source: "startup" }, env);
+    assert.equal(normalStart.output, undefined);
+
+    const big = "X".repeat(25_000);
+    const bash = handleClaudeHook(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "s_claude_compact",
+        turn_id: "t2",
+        cwd,
+        tool_name: "Bash",
+        tool_use_id: "call_big_bash",
+        tool_input: {},
+        tool_response: { stdout: big, stderr: "", interrupted: false, isImage: false, noOutputExpected: false },
+      },
+      env,
+    );
+    const updated = (bash.output as any)?.hookSpecificOutput?.updatedToolOutput;
+    assert.ok(updated && typeof updated.stdout === "string");
+    assert.match(updated.stdout, /\[SuperAgent archive note\]/);
+    assert.match(updated.stdout, /history/);
+    assert.equal(updated.interrupted, false);
+    assert.equal(updated.isImage, false);
+
+    const mcpBig = handleClaudeHook(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "s_claude_compact",
+        cwd,
+        tool_name: "mcp__superagent__history",
+        tool_use_id: "call_big_mcp",
+        tool_input: {},
+        tool_response: [{ type: "text", text: "Y".repeat(25_000) }],
+      },
+      env,
+    );
+    const updatedMcp = (mcpBig.output as any)?.hookSpecificOutput?.updatedToolOutput;
+    assert.equal(typeof updatedMcp, "string");
+    assert.match(updatedMcp, /\[SuperAgent archive note\]/);
+
+    const small = handleClaudeHook(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "s_claude_compact",
+        cwd,
+        tool_name: "Bash",
+        tool_use_id: "call_small_bash",
+        tool_input: {},
+        tool_response: { stdout: "ok", stderr: "", interrupted: false, isImage: false, noOutputExpected: false },
+      },
+      env,
+    );
+    assert.equal(small.output, undefined);
+
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      const row = engine.db.get<{ bytes: number; content: string }>("SELECT bytes, content FROM tool_outputs WHERE session_id = 's_claude_compact' AND call_id = 'call_big_bash'");
+      assert.ok(row && row.bytes >= 25_000);
+      assert.ok(row!.content.startsWith("XXXX"));
+      const errors = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'adapter_error'");
+      assert.equal(errors?.c, 0);
+    } finally {
+      engine.close();
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("Claude PreCompact hook CLI prints plain-text compaction instructions", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-claude-precompact-cli-"));
+  const dataDir = join(root, "data");
+  const cwd = join(root, "proj");
+  mkdirSync(dataDir, { recursive: true });
+  mkdirSync(cwd, { recursive: true });
+  try {
+    const hookScript = join(repoRoot, "src", "adapters", "claude", "hook.ts");
+    const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", hookScript], {
+      input: JSON.stringify({ hook_event_name: "PreCompact", session_id: "s_pre_cli", cwd, trigger: "manual", custom_instructions: null }),
+      env: { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir },
+      encoding: "utf8",
+      timeout: 30_000,
+    });
+    assert.equal(res.status, 0, res.stderr);
+    assert.match(res.stdout, /SuperAgent compaction instructions/);
+    assert.equal(res.stdout.trim().startsWith("{"), false);
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }

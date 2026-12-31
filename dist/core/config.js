@@ -105,6 +105,12 @@ export function defaultConfig() {
         metrics: {
             enabled: true,
         },
+        claude: {
+            compactInstructions: true,
+            injectMemoryOnCompact: true,
+            compressToolOutputs: true,
+            compressToolOutputChars: 20_000,
+        },
         debug: false,
         benchmark: {
             apiBudgetUsd: 0,

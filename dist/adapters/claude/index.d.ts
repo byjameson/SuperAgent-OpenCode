@@ -11,12 +11,15 @@ export interface ClaudeHookWarning {
 export interface ClaudeHookResult {
     /** JSON object to print on stdout (undefined = no output). */
     output?: Record<string, unknown>;
+    /** Plain-text stdout (used by PreCompact as instructions for the compaction summary). */
+    stdout?: string;
     /** Non-fatal diagnostics for tests/debugging; never printed on stdout. */
     warning?: ClaudeHookWarning;
 }
 /**
  * Handles one Claude lifecycle hook event. The process is expected to read the
- * JSON event from stdin (see hook.ts) and print the returned `output` as JSON.
+ * JSON event from stdin (see hook.ts) and print the returned `output` as JSON
+ * (or `stdout` as plain text for PreCompact).
  */
 export declare function handleClaudeHook(rawEvent: unknown, env?: NodeJS.ProcessEnv): ClaudeHookResult;
 export interface ClaudeMcpResponse {

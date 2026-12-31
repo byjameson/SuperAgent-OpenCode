@@ -120,7 +120,7 @@ Codex and Claude Code adapters provide the shared memory/archive core + MCP tool
 ### Verify and inspect
 
 ```sh
-npm test             # 97 unit/integration tests
+npm test             # 99 unit/integration tests
 npm run typecheck
 npm run build
 npm run cli -- stats --data-dir "$HOME/.superagent/engine"
@@ -177,7 +177,7 @@ SuperAgent does not disable your harness's compaction.
 | OpenCode | Host compaction stays active. By default (`compaction.replaceNative: true`) the summary is produced deterministically from structured memory, with no summary LLM call; `compaction.proactive: true` asks OpenCode to compact when archived history grows past thresholds. Set `compaction.replaceNative: false` to let OpenCode's native LLM summary run; set `compaction.proactive: false` to stop proactive compaction requests. | Preserved by default (`promptOptimizer.mode: "audit"`). Opt in to `mode: "plugin"` to replace it with SuperAgent's compact stable prompt, or `"minimal"` to remove system prompt text. |
 | DeepSeek Harness | Native DSH compaction is unchanged; the adapter has no compaction hook. | Host prompt unchanged; the project memory block is added via `systemPrompt.context`. |
 | OpenAI Codex | Native Codex compaction is unchanged. | Host prompt unchanged; the memory block is added as hook `additionalContext`. |
-| Claude Code | Native Claude compaction is unchanged. | Host prompt unchanged; the memory block is added as hook `additionalContext`. |
+| Claude Code | Native compaction summary stays active, steered by `PreCompact` deterministic structured-memory instructions (`claude.compactInstructions`); `SessionStart` (`source: "compact"`) re-injects memory after compaction; `PostToolUse` compresses very large Bash/MCP/string outputs into archive notes (`claude.compressToolOutputs`, threshold `claude.compressToolOutputChars` = 20000). No deterministic summary replacement and no old-history rewrite. | Host prompt unchanged; the memory block is added as hook `additionalContext` on `UserPromptSubmit` and after compaction. |
 
 To keep OpenCode's native compaction summary and turn off proactive requests:
 

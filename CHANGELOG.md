@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.11] - 2027-01-01
+
+### Added
+
+- **Claude Code compaction and tool-output compression parity.** Added `PreCompact` hook (stdout gives Claude's native compaction summary deterministic structured-memory instructions — memory, recent prompts, archived tool refs, open issues; config `claude.compactInstructions`, default `true`), `SessionStart` with `source: "compact"` re-injects the project memory block (`claude.injectMemoryOnCompact`, default `true`), and `PostToolUse` compresses very large Bash/MCP/string tool outputs into lossless archive notes via `updatedToolOutput` (`claude.compressToolOutputs`, default `true`; threshold `claude.compressToolOutputChars`, default 20000; original stays in archive and is retrievable with `history`). Native Claude compaction summary LLM and host system prompt remain active/untouched; this is steering + in-flight output compression, not deterministic summary replacement or old-history rewrite.
+- Live Claude tests: 22k-char Bash output compressed in-flight to archive note (full 22k original archived); manual `/compact` ran PreCompact hook and logged SuperAgent compaction instructions. Tests: **99/99**. Published as `superagent-claude@0.1.11`, `superagent-opencode@0.2.11`.
+
 ## [0.2.10] - 2027-01-01
 
 ### Added

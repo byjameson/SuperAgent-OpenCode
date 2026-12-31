@@ -3,7 +3,7 @@
  *
  * Claude plugins are not OpenCode plugins: Claude loads a manifest with MCP servers
  * and lifecycle hooks (JSON on stdin/stdout). This adapter therefore exposes:
- *  - `handleClaudeHook`: SessionStart/UserPromptSubmit/PostToolUse/Stop/SessionEnd;
+ *  - `handleClaudeHook`: SessionStart/UserPromptSubmit/PreCompact/PostToolUse/Stop/SessionEnd;
  *  - `createClaudeMcpServer`: a stdio MCP tool server (`memory`, `memory_search`, `history`);
  *  - `writeClaudeMarketplace`: generates a local Claude plugin + marketplace folder.
  *
@@ -55,6 +55,8 @@ export interface ClaudeHookWarning {
 export interface ClaudeHookResult {
   /** JSON object to print on stdout (undefined = no output). */
   output?: Record<string, unknown>;
+  /** Plain-text stdout (used by PreCompact as instructions for the compaction summary). */
+  stdout?: string;
   /** Non-fatal diagnostics for tests/debugging; never printed on stdout. */
   warning?: ClaudeHookWarning;
 }
@@ -84,6 +86,7 @@ function toolResponseText(response: unknown): string {
   if (typeof response === "string") return response;
   if (response && typeof response === "object") {
     const rec = response as Record<string, unknown>;
+    if (typeof rec.stdout === "string") return [rec.stdout, typeof rec.stderr === "string" ? rec.stderr : ""].filter(Boolean).join("\n");
     if (typeof rec.text === "string") return rec.text;
     if (typeof rec.output === "string") return rec.output;
     if (typeof rec.content === "string") return rec.content;
@@ -157,9 +160,102 @@ function memoryBlockOption(cfg: EngineConfig) {
   };
 }
 
+function buildClaudeCompactionInstructions(
+  engine: MemoryEngine,
+  cfg: EngineConfig,
+  projectId: string,
+  sessionId: string,
+  customInstructions: string,
+): string {
+  const journal = engine.journal
+    .listMessages(sessionId)
+    .filter((m) => m.role === "user" && m.content.trim().length > 0 && m.state !== "cancelled");
+  const recent = journal.slice(-5);
+  const lastRequestText = recent.length ? recent[recent.length - 1].content : "";
+  let blockText = "";
+  if (cfg.memoryInjection.enabled) {
+    const block = engine.retrieval.buildMemoryBlock({
+      projectId,
+      sessionId,
+      branchId: sessionId,
+      ...memoryBlockOption(cfg),
+      taskSelection: "all",
+      queryText: lastRequestText,
+      now: Date.now(),
+    });
+    blockText = block.text;
+  }
+  const lines: string[] = [
+    "[SuperAgent compaction instructions — preserve this durable state in the summary]",
+    "Keep the structured memory, recent user requests, archived tool refs and open issues below in the compaction summary. Original messages and tool outputs stay in the lossless archive and are retrievable with the `history` tool.",
+    "",
+    blockText || "## Adaptive Memory (no records yet)",
+  ];
+  if (recent.length > 0) {
+    lines.push("", "## Recent user requests (from the durable journal)");
+    for (const m of recent) {
+      lines.push(`- (seq ${m.seq}) ${m.content.replace(/\s+/g, " ").trim().slice(0, 300)}`);
+    }
+  }
+  const recentTools = engine.archive.recentToolOutputs(sessionId, 5);
+  if (recentTools.length > 0) {
+    lines.push("", "## Recent archived tool outputs (already executed; originals in the lossless archive)");
+    for (const t of recentTools) {
+      const detail = (t.summary || "").replace(/\s+/g, " ").trim().slice(0, 220);
+      lines.push(
+        `- ${t.tool}${t.callId ? ` (call ${t.callId})` : ""} ${t.bytes} bytes${t.exitCode !== null ? ` exit=${t.exitCode}` : ""}${detail ? `: ${detail}` : ""} [history retrieve ref "tool:${t.id}"]`,
+      );
+    }
+  }
+  const archivedTail = engine.archive
+    .recentArchivedMessages(sessionId, 8)
+    .filter((m) => !m.text.trimStart().startsWith("<conversation-checkpoint>"))
+    .slice(-4);
+  if (archivedTail.length > 0) {
+    lines.push("", "## Recent archived conversation messages");
+    for (const m of archivedTail) {
+      const text = m.text.replace(/\s+/g, " ").trim().slice(0, 180);
+      if (text) lines.push(`- ${m.role}: ${text}`);
+    }
+  }
+  const issues = engine.verification.listIssues(projectId, "open").slice(0, 8);
+  if (issues.length > 0) {
+    lines.push("", "## Open memory verification issues");
+    for (const issue of issues) {
+      lines.push(`- [${issue.kind}]${issue.memoryId ? ` ${issue.memoryId}:` : ""} ${issue.detail.slice(0, 240)}`);
+    }
+  }
+  if (customInstructions) {
+    lines.push("", "## User custom compaction instructions", customInstructions.slice(0, 1000));
+  }
+  lines.push(
+    "",
+    "## History and memory access",
+    `- The archive holds ${engine.archive.sessionMessageCount(sessionId)} archived messages for this session. Use the \`history\` tool with action:"search" or action:"retrieve" and ref "tool:<id>"/"message:<id>" for original text.`,
+    "- Use the `memory` tool to persist durable facts, decisions, constraints and task state; use `memory_search` for records not shown above.",
+  );
+  const text = lines.join("\n");
+  return text.length > 9500 ? `${text.slice(0, 9500)}\n...[truncated by SuperAgent PreCompact cap]` : text;
+}
+
+function compressedToolOutputNote(id: string, chars: number): string {
+  return `[SuperAgent archive note] Tool output (${chars} chars) was archived losslessly. Retrieve the full text with the history tool: action:"retrieve", ref:"tool:${id}". Use it when exact details are needed; do not re-run the tool unless the source changed.`;
+}
+
+function buildUpdatedToolOutput(tool: string, response: unknown, note: string): unknown | undefined {
+  if (tool.startsWith("mcp__")) return note;
+  if (typeof response === "string") return note;
+  if (response && typeof response === "object" && !Array.isArray(response)) {
+    const rec = response as Record<string, unknown>;
+    if (typeof rec.stdout === "string") return { ...rec, stdout: note };
+  }
+  return undefined;
+}
+
 /**
  * Handles one Claude lifecycle hook event. The process is expected to read the
- * JSON event from stdin (see hook.ts) and print the returned `output` as JSON.
+ * JSON event from stdin (see hook.ts) and print the returned `output` as JSON
+ * (or `stdout` as plain text for PreCompact).
  */
 export function handleClaudeHook(rawEvent: unknown, env: NodeJS.ProcessEnv = process.env): ClaudeHookResult {
   const ev = rawEvent && typeof rawEvent === "object" ? (rawEvent as Record<string, any>) : null;
@@ -175,7 +271,30 @@ export function handleClaudeHook(rawEvent: unknown, env: NodeJS.ProcessEnv = pro
     const cfg = engine.cfg;
     rememberSession(engine, sessionId, cwd, projectId);
     if (eventName === "SessionStart") {
-      return {};
+      if (!cfg.claude.injectMemoryOnCompact || String(ev.source || "") !== "compact") return {};
+      if (!cfg.memoryInjection.enabled) return {};
+      const block = engine.retrieval.buildMemoryBlock({
+        projectId,
+        sessionId,
+        branchId: sessionId,
+        ...memoryBlockOption(cfg),
+        queryText: "",
+        now: Date.now(),
+      });
+      if (!block.text) return {};
+      return {
+        output: {
+          hookSpecificOutput: {
+            hookEventName: "SessionStart",
+            additionalContext: buildClaudeMemoryContext(block.text),
+          },
+        },
+      };
+    }
+    if (eventName === "PreCompact") {
+      if (!cfg.claude.compactInstructions) return {};
+      const custom = typeof ev.custom_instructions === "string" ? ev.custom_instructions.trim() : "";
+      return { stdout: buildClaudeCompactionInstructions(engine, cfg, projectId, sessionId, custom) };
     }
     if (eventName === "UserPromptSubmit") {
       const prompt = typeof ev.prompt === "string" ? ev.prompt : "";
@@ -240,13 +359,18 @@ export function handleClaudeHook(rawEvent: unknown, env: NodeJS.ProcessEnv = pro
     if (eventName === "PostToolUse") {
       const callId = String(ev.tool_use_id || "");
       const tool = String(ev.tool_name || "tool");
+      let archivedId = "";
+      let archivedChars = 0;
       if (cfg.retention.archiveMessages && callId) {
         const existing = engine.archive.findToolOutputByCallId(sessionId, callId);
         if (!existing) {
           const content = toolResponseText(ev.tool_response);
           if (content) {
+            const id = `out_${sha256(`${sessionId}|${callId}`).slice(0, 20)}`;
+            archivedId = id;
+            archivedChars = content.length;
             engine.archive.archiveToolOutput({
-              id: `out_${sha256(`${sessionId}|${callId}`).slice(0, 20)}`,
+              id,
               sessionId,
               projectId,
               tool,
@@ -257,9 +381,26 @@ export function handleClaudeHook(rawEvent: unknown, env: NodeJS.ProcessEnv = pro
             });
             engine.metrics.recordEvent("tool_output_archived", { sessionId, projectId, data: { tool, callId, bytes: content.length } });
           }
+        } else {
+          archivedId = existing.id;
+          archivedChars = existing.content.length;
         }
       }
       if (cfg.environment.trackToolFiles) trackFilesFromInput(engine, projectId, cwd, ev.tool_input);
+      if (cfg.claude.compressToolOutputs && archivedId && archivedChars > cfg.claude.compressToolOutputChars) {
+        const note = compressedToolOutputNote(archivedId, archivedChars);
+        const updatedToolOutput = buildUpdatedToolOutput(tool, ev.tool_response, note);
+        if (updatedToolOutput !== undefined) {
+          return {
+            output: {
+              hookSpecificOutput: {
+                hookEventName: "PostToolUse",
+                updatedToolOutput,
+              },
+            },
+          };
+        }
+      }
       return {};
     }
     if (eventName === "Stop") {

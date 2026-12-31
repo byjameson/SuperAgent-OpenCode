@@ -17,7 +17,9 @@ process.stdin.on("end", () => {
         if (result.warning && process.env.ADAPTIVE_MEMORY_DEBUG) {
             process.stderr.write(`[superagent-claude] ${result.warning.where}: ${result.warning.message}\n`);
         }
-        if (result.output)
+        if (typeof result.stdout === "string" && result.stdout.length > 0)
+            process.stdout.write(result.stdout.endsWith("\n") ? result.stdout : `${result.stdout}\n`);
+        else if (result.output)
             process.stdout.write(`${JSON.stringify(result.output)}\n`);
         process.exitCode = 0;
     }
