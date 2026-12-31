@@ -1,6 +1,6 @@
 {
   "name": "superagent-opencode",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "type": "module",
   "description": "SuperAgent for OpenCode ? unlock your models with local-first structured memory, lossless archive, and cache-stable context engine. A 2027 gift to humanity by G?khan ?ava.",
   "author": "Gökhan Çava <gokhancava@gmail.com>",

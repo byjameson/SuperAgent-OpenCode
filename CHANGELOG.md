@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.6] - 2027-01-01
+
+### Changed
+
+- **New logo: exploding atomic bomb (mushroom cloud).** Replaced the shared 512x512 PNG icon with an exploding atomic-bomb/mushroom-cloud icon across all plugin manifests (Claude `.claude-plugin/icon.png`, Codex `assets/icon.png`, DSH `icon.png`) and regenerated the embedded icon in the Claude/Codex generators. Docs-only/cosmetic release; tests unchanged (**97/97**). Published as `superagent-opencode@0.2.6`, `superagent-dsh@0.1.7`, `superagent-codex@0.1.4`, `superagent-claude@0.1.7`.
+
 ## [0.2.5] - 2026-12-31
 
 ### Changed
