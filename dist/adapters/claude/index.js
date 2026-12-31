@@ -171,7 +171,23 @@ export function handleClaudeHook(rawEvent, env = process.env) {
         if (eventName === "UserPromptSubmit") {
             const prompt = typeof ev.prompt === "string" ? ev.prompt : "";
             const turnId = String(ev.turn_id || "");
-            const messageId = `claude:${sessionId}:${turnId || sha256(prompt).slice(0, 16)}`;
+            const baseId = `claude:${sessionId}:${turnId || sha256(prompt).slice(0, 16)}`;
+            let messageId = baseId;
+            if (!turnId) {
+                // Real Claude Code UserPromptSubmit payloads do not include turn_id. Use a
+                // per-session suffix so repeated identical prompts are journaled separately,
+                // while an explicit turn_id (if supplied by a host/wrapper) stays idempotent.
+                try {
+                    const existing = engine.journal.listMessages(sessionId);
+                    let suffix = 2;
+                    while (existing.some((m) => m.messageId === messageId)) {
+                        messageId = `${baseId}:${suffix++}`;
+                    }
+                }
+                catch {
+                    // fall back to the base id if the journal lookup fails
+                }
+            }
             const res = engine.journalMessage({
                 messageId,
                 sessionId,

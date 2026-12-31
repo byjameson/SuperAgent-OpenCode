@@ -165,7 +165,9 @@ test("Claude Code plugin generator writes manifest, marketplace, MCP, hooks and 
     assert.equal(manifest.license, "MIT");
     const marketplace = JSON.parse(readFileSync(generated.marketplacePath, "utf8"));
     assert.equal(marketplace.name, "superagent-marketplace");
+    assert.ok(typeof marketplace.description === "string" && marketplace.description.length > 0);
     assert.equal(marketplace.plugins[0].source, "./");
+    assert.equal("version" in marketplace.plugins[0], false);
     const mcp = JSON.parse(readFileSync(generated.mcpPath, "utf8"));
     assert.match(mcp.mcpServers.superagent.args[0], /\$\{CLAUDE_PLUGIN_ROOT\}\/dist\/adapters\/claude\/mcp-server\.js$/);
     const hooks = JSON.parse(readFileSync(generated.hooksPath, "utf8"));
@@ -198,6 +200,44 @@ test("Claude Code plugin generator writes manifest, marketplace, MCP, hooks and 
     });
     assert.equal(bad.status, 0);
     assert.equal(bad.stdout.trim(), "");
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("Claude UserPromptSubmit without turn_id journals repeated identical prompts separately", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-claude-repeat-"));
+  const cwd = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(cwd, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const env = { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir };
+  try {
+    // Real Claude Code UserPromptSubmit input has no turn_id field.
+    const event = {
+      session_id: "s_claude_repeat",
+      transcript_path: join(cwd, "transcript.jsonl"),
+      cwd,
+      permission_mode: "default",
+      hook_event_name: "UserPromptSubmit",
+      prompt: "Repeat this exact prompt.",
+    };
+    const first = handleClaudeHook(event, env);
+    const second = handleClaudeHook(event, env);
+    assert.equal(first.warning, undefined);
+    assert.equal(second.warning, undefined);
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      const messages = engine.journal.listMessages("s_claude_repeat");
+      assert.equal(messages.length, 2);
+      assert.ok(messages.every((m) => m.content === "Repeat this exact prompt."));
+      assert.notEqual(messages[0].messageId, messages[1].messageId);
+      assert.equal(engine.checkpoints.list("s_claude_repeat").length, 2);
+      const errors = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'adapter_error'");
+      assert.equal(errors?.c, 0);
+    } finally {
+      engine.close();
+    }
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }

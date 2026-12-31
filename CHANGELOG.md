@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.3] - 2026-12-31
+
+### Fixed
+
+- **Claude Code plugin manifest validation and repeated-prompt journaling.** `marketplace.json` now includes a top-level `description` and no longer duplicates `version` in the plugin entry (Claude Code takes `version` from `plugin.json`; removes `claude plugin validate` warnings). `UserPromptSubmit` without `turn_id` (real Claude Code hook payloads omit `turn_id`) now assigns a per-session suffix so repeated identical prompts are journaled separately instead of being treated as duplicates; explicit `turn_id` values remain idempotent. Added regression tests (suite **97/97**). Published as `superagent-claude@0.1.4` and `superagent-opencode@0.2.3`.
+
 ## [0.2.2] - 2026-12-31
 
 ### Changed

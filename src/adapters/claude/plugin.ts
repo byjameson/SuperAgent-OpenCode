@@ -56,13 +56,13 @@ export function writeClaudePlugin(rootDir: string, options: ClaudePluginOptions 
   };
   const marketplace = {
     name: CLAUDE_MARKETPLACE_NAME,
+    description: "SuperAgent marketplace for Claude Code: local-first structured memory, lossless archive, and memory/history tools.",
     owner: author,
     plugins: [
       {
         name: CLAUDE_PLUGIN_NAME,
         source: "./",
         description,
-        version,
         category: "Developer Tools",
         tags: ["memory", "archive", "sqlite", "context"],
       },
