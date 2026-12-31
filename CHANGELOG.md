@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.10] - 2027-01-01
+
+### Added
+
+- **Live Claude Code E2E with a real Anthropic model.** Isolated Claude Code `2.1.358` + `claude-haiku-5-5` (temporary API key, deleted after the run; total cost under $0.01): one-command installer, MCP `memory` stored a project fact (`SAVED`), fresh session recalled it without tools (`03:45 UTC` / `KESTREL-77`) via UserPromptSubmit `hook_additional_context` `<adaptive-memory>`, 3/3 prompts processed, **0 adapter errors**. Documented in `docs/CLAUDE_LIVE_E2E.md` and linked from Claude/OpenCode READMEs.
+- Published as `superagent-opencode@0.2.10`, `superagent-claude@0.1.10`.
+
 ## [0.2.9] - 2027-01-01
 
 ### Added
