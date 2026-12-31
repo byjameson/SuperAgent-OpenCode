@@ -44,6 +44,20 @@ function truncateText(text, max) {
 function buildMemoryContext(blockText) {
     return `<adaptive-memory>\n${blockText}\n${MEMORY_USAGE_HINT}\n</adaptive-memory>`;
 }
+/**
+ * DSH 0.4 injects plugin-owned context (workspace instructions, runtime
+ * snapshots, catalogs, ...) as user-role messages whose `source.kind` is the
+ * producing plugin rather than `"user"`. Only real user prompts belong in the
+ * journal; older DSH versions that omit `source` are filtered by their
+ * `<system-reminder>` frame instead.
+ */
+function isSyntheticUserMessage(msg, text) {
+    const source = msg && typeof msg === "object" ? msg.source : undefined;
+    const kind = source && typeof source === "object" ? source.kind : undefined;
+    if (typeof kind === "string" && kind.length > 0)
+        return kind !== "user";
+    return /^\s*<system-reminder(?:\s[^>]*)?>[\s\S]*<\/system-reminder>\s*$/i.test(text);
+}
 function extractText(content) {
     if (typeof content === "string")
         return content;
@@ -242,6 +256,8 @@ export function apply(ctx, rawConfig = {}) {
                 const msg = event.data ?? {};
                 const text = extractText(msg.content ?? msg);
                 if (!text.trim())
+                    return;
+                if (isSyntheticUserMessage(msg, text))
                     return;
                 const messageId = typeof msg.id === "string" && msg.id ? msg.id : `dsh:${sessionId}:${event.seq ?? event.time ?? sha256(text).slice(0, 16)}`;
                 const res = activeEngine.journalMessage({
