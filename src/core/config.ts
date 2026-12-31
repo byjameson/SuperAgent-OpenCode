@@ -144,6 +144,14 @@ export interface EngineConfig {
     replaceNative: boolean;
     /** Allow OpenCode's native compaction to proceed when reconstruction itself fails or is disabled. */
     fallbackEnabled: boolean;
+    /** Proactively request host compaction when raw stored history grows beyond the thresholds (prevents the disabled-plugin 400 footgun). */
+    proactive: boolean;
+    /** Minimum newly archived messages since the last compaction before requesting proactive compaction. */
+    proactiveMinArchivedMessages: number;
+    /** Minimum newly archived raw characters since the last compaction before requesting proactive compaction. */
+    proactiveMaxChars: number;
+    /** Minimum time between proactive compaction requests for the same session. */
+    proactiveCooldownMs: number;
   };
   environment: {
     trackToolFiles: boolean;
@@ -254,6 +262,10 @@ export function defaultConfig(): EngineConfig {
     compaction: {
       replaceNative: true,
       fallbackEnabled: true,
+      proactive: true,
+      proactiveMinArchivedMessages: 120,
+      proactiveMaxChars: 400_000,
+      proactiveCooldownMs: 30_000,
     },
     environment: {
       trackToolFiles: true,

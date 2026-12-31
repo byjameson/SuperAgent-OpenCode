@@ -82,8 +82,13 @@ if (taskSelection !== "focused" && taskSelection !== "all") {
   process.exit(1);
 }
 const suite = arg("suite", "standard");
-if (!["standard", "local", "all"].includes(suite)) {
-  console.error(`Unknown --suite "${suite}" (expected "standard", "local" or "all")`);
+if (!["standard", "local", "all", "pack"].includes(suite)) {
+  console.error(`Unknown --suite "${suite}" (expected "standard", "local", "all" or "pack")`);
+  process.exit(1);
+}
+const taskPackPath = arg("task-pack", "");
+if (suite === "pack" && !taskPackPath) {
+  console.error("--suite pack requires --task-pack <file.json>");
   process.exit(1);
 }
 const previewChars = Number(arg("preview-chars", "200"));
@@ -844,6 +849,24 @@ async function runArm({ task, arm, index, keyInfo, budgetRemaining }) {
     writeNoBom(join(pluginDir, "index.ts"), `export { default } from ${JSON.stringify(rel)};\n`);
     writeNoBom(join(dataDir, "config.json"), JSON.stringify(engineConfig(arm), null, 2));
   }
+  if (task.setupCommand) {
+    // Task-pack setup (e.g. clone/checkout a real repository or install test deps) runs inside the
+    // isolated project sandbox before the agent starts. The command is trusted benchmark input.
+    const setup = spawnSync(task.setupCommand, { cwd: projectDir, env: process.env, shell: true, encoding: "utf8", timeout: task.setupTimeoutMs ?? 300_000, windowsHide: true, maxBuffer: 32 * 1024 * 1024 });
+    if (setup.status !== 0) {
+      const detail = `${setup.stdout || ""}\n${setup.stderr || ""}`.trim().slice(-1500) || `setup exited with status ${setup.status}`;
+      return {
+        arm,
+        ok: false,
+        aborted: "setup_failed",
+        sessionID: "",
+        provider: analyzeRequests([]),
+        turns: [],
+        checks: [{ name: "task setup command", ok: false, detail }],
+        engine: null,
+      };
+    }
+  }
 
   const port = basePort + index;
   const proxyLog = join(armRoot, "proxy-requests.jsonl");
@@ -1027,11 +1050,85 @@ async function runArm({ task, arm, index, keyInfo, budgetRemaining }) {
   return armResult;
 }
 
+function loadTaskPack(file) {
+  const path = resolve(process.cwd(), file);
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    console.error(`Invalid --task-pack "${file}": ${String(e?.message || e)}`);
+    process.exit(1);
+  }
+  const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.tasks) ? parsed.tasks : null;
+  if (!list || !list.length) {
+    console.error(`Invalid --task-pack "${file}": expected a non-empty JSON array (or { tasks: [...] })`);
+    process.exit(1);
+  }
+  return list.map((raw, index) => {
+    const id = String(raw?.id || `task-${index + 1}`);
+    const files = raw?.files && typeof raw.files === "object" ? raw.files : {};
+    const turns = Array.isArray(raw?.turns)
+      ? raw.turns.map((t) => (typeof t === "string" ? { prompt: t } : { prompt: String(t?.prompt ?? ""), ...(t?.newSession ? { newSession: true } : {}) }))
+      : [{ prompt: String(raw?.prompt ?? "") }];
+    if (turns.some((t) => !t.prompt.trim())) {
+      console.error(`Invalid task pack entry "${id}": missing prompt`);
+      process.exit(1);
+    }
+    const checkDefs = Array.isArray(raw?.checks)
+      ? raw.checks
+      : raw?.verifyCommand
+        ? [{ name: "verify command", command: String(raw.verifyCommand), expectExitCode: raw.expectExitCode ?? 0 }]
+        : [];
+    return {
+      id,
+      files,
+      turns,
+      setupCommand: raw?.setupCommand ? String(raw.setupCommand) : undefined,
+      setupTimeoutMs: Number.isFinite(raw?.setupTimeoutMs) ? Number(raw.setupTimeoutMs) : undefined,
+      expectedFailureArms: Array.isArray(raw?.expectedFailureArms) ? raw.expectedFailureArms.map(String) : undefined,
+      checks: (texts, ctx) => {
+        const results = [];
+        const joined = texts.join("\n");
+        for (const c of checkDefs) {
+          const name = String(c?.name || c?.command || c?.textIncludes || "check");
+          if (c?.textIncludes !== undefined) {
+            const ok = joined.includes(String(c.textIncludes));
+            results.push([name, ok, ok ? "found in assistant output" : "not found in assistant output"]);
+            continue;
+          }
+          if (!c?.command) {
+            results.push([name, false, "check has neither command nor textIncludes"]);
+            continue;
+          }
+          const res = spawnSync(String(c.command), {
+            cwd: ctx.projectDir,
+            env: process.env,
+            shell: true,
+            encoding: "utf8",
+            timeout: Number(c.timeoutMs) > 0 ? Number(c.timeoutMs) : 60_000,
+            windowsHide: true,
+            maxBuffer: 16 * 1024 * 1024,
+          });
+          const ok = res.status === (c.expectExitCode === undefined ? 0 : Number(c.expectExitCode));
+          const detail = `${res.stdout || ""}\n${res.stderr || ""}`.trim().slice(-1500) || `exit ${res.status}`;
+          results.push([name, ok, detail]);
+        }
+        if (!results.length) results.push(["no checks defined", false, "task pack entry has no checks"]);
+        return results;
+      },
+    };
+  });
+}
+
 const suiteTasks =
-  suite === "local" ? buildLocalCodingTasks() : suite === "all" ? [...buildTasks(), ...buildLocalCodingTasks()] : buildTasks();
-const tasks = suiteTasks.filter((t) =>
-  taskFilter.length ? taskFilter.includes(t.id) : suite === "local" ? true : t.id !== "smoke",
-);
+  suite === "pack"
+    ? loadTaskPack(taskPackPath)
+    : suite === "local"
+      ? buildLocalCodingTasks()
+      : suite === "all"
+        ? [...buildTasks(), ...buildLocalCodingTasks()]
+        : buildTasks();
+const tasks = suiteTasks.filter((t) => (taskFilter.length ? taskFilter.includes(t.id) : suite === "local" || suite === "pack" ? true : t.id !== "smoke"));
 if (!tasks.length) {
   console.error(`No matching tasks for: ${taskFilter.join(",")}`);
   process.exit(1);

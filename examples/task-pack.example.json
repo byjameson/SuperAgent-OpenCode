@@ -1,0 +1,18 @@
+[
+  {
+    "id": "example-js-bug",
+    "files": {
+      "src/add.mjs": "export function add(a, b) { return a - b; }\n",
+      "test.mjs": "import assert from 'node:assert/strict';\nimport { add } from './src/add.mjs';\nassert.equal(add(2, 3), 5);\nconsole.log('ok');\n"
+    },
+    "turns": [
+      {
+        "prompt": "Fix the bug in src/add.mjs. Run node test.mjs to verify, then stop."
+      }
+    ],
+    "checks": [
+      { "name": "visible test passes", "command": "node test.mjs", "expectExitCode": 0 },
+      { "name": "assistant mentions the fix", "textIncludes": "add" }
+    ]
+  }
+]

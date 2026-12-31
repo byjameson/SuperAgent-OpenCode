@@ -28,9 +28,10 @@ import { MemoryEngine } from "../../core/engine.js";
 import { newRequestRef } from "../../core/journal.js";
 import { sha256 } from "../../core/ids.js";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS } from "../../core/tools-service.js";
+import { writeStatusSnapshot } from "./status.js";
 import { CumulativeUsageTracker, analyzeMessages, applyPlanToMessages, buildMemoryInjectionText, LATE_ATTACH_BOOTSTRAP_HINT, EMPTY_MEMORY_ONBOARDING_HINT, extractFilePathsFromInput, extractResultValue, normalizeCumulativeUsage, partsOf, pendingToOcMessages, toolOutputArchiveId, toolResultToText, } from "./messages.js";
 export const ADAPTER_ID = "superagent";
-export const ADAPTER_VERSION = "0.1.0";
+export const ADAPTER_VERSION = "0.2.0";
 const MEMORY_TOOL_NAMES = new Set(["memory", "memory_search", "history"]);
 const BOOTSTRAP_TASK_CATEGORIES = ["Goals", "Subgoals", "TODO", "In Progress", "Next Steps", "Pending Requests", "Blockers", "Dependencies"];
 const MAX_TRACKED_FILE_BYTES = 2_000_000;
@@ -378,6 +379,85 @@ export const plugin = {
                 logError(`hook:${name}`, err);
             }
         };
+        // ------------------------------------------------------------ proactive compaction (disable footgun guard)
+        // OpenCode estimates auto-compaction from the request after our context hook has
+        // compressed it, so raw stored history can grow far past the provider window while
+        // the plugin is active. If the plugin is later disabled, native requests/compaction
+        // can then fail with provider 400s. While active, track raw archived growth since
+        // the last compaction and ask the host to compact before it becomes dangerous.
+        const proactiveLastAttempt = new Map();
+        const lastCompileBySession = new Map();
+        const proactiveMarkKey = (sessionId) => `proactive_compaction_mark:${sessionId}`;
+        const archiveUsageForSession = (sessionId) => {
+            try {
+                const m = engine.db.get("SELECT COUNT(*) c, COALESCE(SUM(LENGTH(text)), 0) chars FROM archived_messages WHERE session_id = ?", sessionId);
+                const t = engine.db.get("SELECT COUNT(*) c, COALESCE(SUM(LENGTH(content)), 0) chars FROM tool_outputs WHERE session_id = ?", sessionId);
+                return { count: Number(m?.c ?? 0) + Number(t?.c ?? 0), chars: Number(m?.chars ?? 0) + Number(t?.chars ?? 0) };
+            }
+            catch {
+                return { count: 0, chars: 0 };
+            }
+        };
+        const readProactiveMark = (sessionId) => {
+            try {
+                const row = engine.db.get("SELECT value FROM meta WHERE key = ?", proactiveMarkKey(sessionId));
+                if (!row?.value)
+                    return { count: 0, chars: 0 };
+                const parsed = JSON.parse(row.value);
+                return { count: Number(parsed.count ?? 0), chars: Number(parsed.chars ?? 0) };
+            }
+            catch {
+                return { count: 0, chars: 0 };
+            }
+        };
+        const markCompactionDone = (sessionId) => {
+            try {
+                const usage = archiveUsageForSession(sessionId);
+                engine.db.run("INSERT OR REPLACE INTO meta(key, value) VALUES(?, ?)", proactiveMarkKey(sessionId), JSON.stringify({ count: usage.count, chars: usage.chars, at: Date.now() }));
+            }
+            catch (err) {
+                logError("proactive-compaction-mark", err);
+            }
+        };
+        const maybeRequestProactiveCompaction = async (sessionId, trigger) => {
+            try {
+                if (!cfg.compaction.proactive || !sessionId)
+                    return;
+                const compactFn = ctx?.session?.compact;
+                if (typeof compactFn !== "function")
+                    return;
+                const now = Date.now();
+                const last = proactiveLastAttempt.get(sessionId) ?? 0;
+                if (now - last < cfg.compaction.proactiveCooldownMs)
+                    return;
+                const usage = archiveUsageForSession(sessionId);
+                const mark = readProactiveMark(sessionId);
+                const deltaCount = Math.max(0, usage.count - mark.count);
+                const deltaChars = Math.max(0, usage.chars - mark.chars);
+                if (deltaCount < cfg.compaction.proactiveMinArchivedMessages && deltaChars < cfg.compaction.proactiveMaxChars)
+                    return;
+                proactiveLastAttempt.set(sessionId, now);
+                await compactFn.call(ctx.session, { sessionID: sessionId });
+                engine.metrics.recordEvent("proactive_compaction_requested", {
+                    sessionId,
+                    projectId,
+                    data: { trigger, deltaCount, deltaChars, totalCount: usage.count, totalChars: usage.chars },
+                });
+            }
+            catch (err) {
+                logError("proactive-compaction", err);
+                try {
+                    engine.metrics.recordEvent("proactive_compaction_failed", {
+                        sessionId: sessionId || null,
+                        projectId,
+                        data: { trigger, message: err instanceof Error ? err.message.slice(0, 300) : String(err).slice(0, 300) },
+                    });
+                }
+                catch {
+                    // ignore metrics failure
+                }
+            }
+        };
         // ------------------------------------------------------------ child/subagent sessions
         // OpenCode runs every `task` subagent in its own session linked via `parentID`. Rewriting
         // and memory-injecting those short-lived sessions is pure overhead, and in long fan-out
@@ -718,6 +798,28 @@ export const plugin = {
                     inFlightIds.push(p.messageId);
                 if (inFlightIds.length > 0)
                     engine.markInFlight(inFlightIds, newRequestRef());
+                const compileSnapshot = {
+                    budgetTokens: outcome.plan.budgetTokens,
+                    budgetReason: outcome.plan.budgetReason,
+                    estimatedTokensBefore: outcome.plan.estimatedTokensBefore,
+                    estimatedTokensAfter: outcome.plan.estimatedTokensAfter,
+                    compressedMessages: outcome.plan.compressMessageIds.length,
+                    droppedMessages: outcome.plan.dropMessageIds.length,
+                    memoryBlockTokens: outcome.plan.memoryBlockTokens,
+                    memoryBlockChars: outcome.plan.memoryBlockText.length,
+                    overBudget: outcome.plan.overBudget,
+                };
+                lastCompileBySession.set(sessionId, compileSnapshot);
+                await maybeRequestProactiveCompaction(sessionId, "context");
+                const modelInfo = lastModel.get(sessionId);
+                writeStatusSnapshot(engine, cfg, {
+                    projectId,
+                    projectDir,
+                    sessionId,
+                    lastCompile: compileSnapshot,
+                    provider: modelInfo?.providerID ?? null,
+                    model: modelInfo?.modelID ?? null,
+                });
             }
             catch (err) {
                 logError("context", err);
@@ -738,6 +840,7 @@ export const plugin = {
                 rememberModel(sessionId, ev.model);
                 const messages = Array.isArray(ev.messages) ? ev.messages : [];
                 archiveMessages(sessionId, messages);
+                markCompactionDone(sessionId);
                 if (!cfg.compaction.replaceNative) {
                     engine.metrics.recordEvent("compaction_native_allowed", { sessionId, projectId, data: { reason: "compaction.replaceNative=false" } });
                     return;
@@ -803,22 +906,35 @@ export const plugin = {
                 logError("fork", err);
             }
         });
-        // ------------------------------------------------------------ session: idle -> throttled verification
+        // ------------------------------------------------------------ session: idle -> throttled verification + proactive compaction
         let lastVerifyAt = 0;
-        await safeHook(ctx.session, "experimental.idle", (ev) => {
+        await safeHook(ctx.session, "experimental.idle", async (ev) => {
             try {
-                if (!cfg.environment.verifyOnIdle)
-                    return;
-                const now = Date.now();
-                if (now - lastVerifyAt < cfg.environment.idleVerifyMinIntervalMs)
-                    return;
-                lastVerifyAt = now;
-                const res = engine.verify(projectId);
-                engine.metrics.recordEvent("idle_verify", {
-                    sessionId: typeof ev?.sessionID === "string" ? ev.sessionID : null,
-                    projectId,
-                    data: { newIssues: res.newIssues, staleFiles: res.staleFiles.length, openIssues: res.openIssues.length },
-                });
+                const idleSessionId = typeof ev?.sessionID === "string" ? ev.sessionID : "";
+                if (cfg.environment.verifyOnIdle) {
+                    const now = Date.now();
+                    if (now - lastVerifyAt >= cfg.environment.idleVerifyMinIntervalMs) {
+                        lastVerifyAt = now;
+                        const res = engine.verify(projectId);
+                        engine.metrics.recordEvent("idle_verify", {
+                            sessionId: idleSessionId || null,
+                            projectId,
+                            data: { newIssues: res.newIssues, staleFiles: res.staleFiles.length, openIssues: res.openIssues.length },
+                        });
+                    }
+                }
+                if (idleSessionId) {
+                    await maybeRequestProactiveCompaction(idleSessionId, "idle");
+                    const modelInfo = lastModel.get(idleSessionId);
+                    writeStatusSnapshot(engine, cfg, {
+                        projectId,
+                        projectDir,
+                        sessionId: idleSessionId,
+                        lastCompile: lastCompileBySession.get(idleSessionId),
+                        provider: modelInfo?.providerID ?? null,
+                        model: modelInfo?.modelID ?? null,
+                    });
+                }
             }
             catch (err) {
                 logError("idle", err);

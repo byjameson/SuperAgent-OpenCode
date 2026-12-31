@@ -1,6 +1,6 @@
 {
   "name": "superagent-opencode",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "SuperAgent — local-first memory, lossless archive, and cache-stable context engine for coding agents (OpenCode plugin). A 2027 gift to humanity by Gökhan Çava.",
   "author": "Gökhan Çava <gokhancava@gmail.com>",
@@ -47,6 +47,10 @@
       "types": "./dist/adapters/opencode/index.d.ts",
       "default": "./dist/adapters/opencode/index.js"
     },
+    "./tui": {
+      "types": "./dist/adapters/opencode/tui.d.ts",
+      "default": "./dist/adapters/opencode/tui.js"
+    },
     "./codex": {
       "types": "./dist/adapters/codex/index.d.ts",
       "default": "./dist/adapters/codex/index.js"
@@ -88,6 +92,7 @@
     "bench:concurrency": "node --disable-warning=ExperimentalWarning benchmark/perf-concurrency.ts",
     "e2e:opencode": "node benchmark/e2e-opencode-mock.mjs",
     "e2e:opencode-package": "node benchmark/e2e-opencode-mock.mjs --package-plugin",
+    "e2e:opencode-proactive": "node benchmark/e2e-opencode-mock.mjs --package-plugin --proactive",
     "e2e:opencode-global": "node benchmark/e2e-opencode-mock.mjs --global-plugin --port 4292",
     "e2e:opencode-global-isolation": "node benchmark/e2e-opencode-global-isolation.mjs",
     "e2e:compaction": "node benchmark/e2e-compaction-mock.mjs",
@@ -98,6 +103,7 @@
     "codex:plugin": "node --disable-warning=ExperimentalWarning src/adapters/codex/install.ts",
     "dsh:plugin": "node --disable-warning=ExperimentalWarning src/adapters/deepseek-harness/install.ts",
     "bench:real": "node benchmark/real-api-ab.mjs",
+    "bench:multi": "node benchmark/multi-rep-ab.mjs",
     "cli": "node --disable-warning=ExperimentalWarning src/cli.ts"
   },
   "devDependencies": {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -172,6 +172,7 @@ interface FakeHost {
   hooks: Map<string, Array<(ev: any) => unknown>>;
   toolHooks: Map<string, Array<(ev: any) => unknown>>;
   tools: Map<string, any>;
+  compactCalls: Array<Record<string, unknown>>;
   callSession: (name: string, ev: any) => Promise<void>;
   callToolHook: (name: string, ev: any) => Promise<void>;
   pushEvent: (ev: any) => void;
@@ -183,6 +184,7 @@ function makeFakeHost(projectDir: string, dataDir: string): FakeHost {
   const hooks = new Map<string, Array<(ev: any) => unknown>>();
   const toolHooks = new Map<string, Array<(ev: any) => unknown>>();
   const tools = new Map<string, any>();
+  const compactCalls: Array<Record<string, unknown>> = [];
   const queue: any[] = [];
   const waiters: Array<() => void> = [];
   const pushEvent = (ev: any) => {
@@ -209,6 +211,10 @@ function makeFakeHost(projectDir: string, dataDir: string): FakeHost {
         const arr = hooks.get(name) ?? [];
         arr.push(cb);
         hooks.set(name, arr);
+      },
+      compact: async (input: Record<string, unknown>) => {
+        compactCalls.push(input);
+        return { id: "inbox_compaction" };
       },
     },
     tool: {
@@ -255,6 +261,7 @@ function makeFakeHost(projectDir: string, dataDir: string): FakeHost {
     hooks,
     toolHooks,
     tools,
+    compactCalls,
     callSession: async (name, ev) => {
       for (const cb of hooks.get(name) ?? []) await cb(ev);
     },
@@ -1087,5 +1094,70 @@ test("context.skipChildSessions=false keeps child sessions on the normal memory 
     await cleanup();
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("proactive compaction requests host compaction after raw archive growth and writes the TUI status snapshot", async () => {
+  const root = mkdtempSync(join(tmpdir(), "am-oc-proactive-"));
+  const projectDir = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(projectDir, { recursive: true });
+  const host = makeFakeHost(projectDir, dataDir);
+  host.ctx.options.config.compaction = {
+    replaceNative: true,
+    fallbackEnabled: true,
+    proactive: true,
+    proactiveMinArchivedMessages: 2,
+    proactiveMaxChars: 100_000,
+    proactiveCooldownMs: 0,
+  };
+  host.ctx.options.config.promptOptimizer = { mode: "audit", blockedSources: [], allowedSources: [], protectedPrefixes: ["core/"] };
+  let cleanup: (() => Promise<void>) | undefined;
+  try {
+    cleanup = await plugin.setup(host.ctx);
+    const baseMessages = [
+      { id: "pu1", role: "user", content: [{ type: "text", text: "first question" }] },
+      { id: "pa1", role: "assistant", content: [{ type: "text", text: "first answer" }] },
+      { id: "pu2", role: "user", content: [{ type: "text", text: "second question" }] },
+    ];
+    const makeEvent = (messages: any[]) => ({
+      sessionID: "s_proactive",
+      model: { providerID: "test", id: "m" },
+      system: [],
+      messages,
+    });
+    await host.callSession("context", makeEvent(baseMessages));
+    assert.equal(host.compactCalls.length, 1);
+    assert.equal(host.compactCalls[0].sessionID, "s_proactive");
+    assert.equal(existsSync(join(dataDir, "tui-status.json")), true);
+    const status = JSON.parse(readFileSync(join(dataDir, "tui-status.json"), "utf8"));
+    assert.equal(status.version, 1);
+    assert.equal(status.sessionId, "s_proactive");
+    assert.ok(status.archive.messages >= 3);
+    assert.ok(status.lastCompile);
+    assert.equal(status.compaction.proactiveRequested, 1);
+
+    // Host compaction updates the mark; re-sending the same history must not request compaction again.
+    const compEvent: any = { sessionID: "s_proactive", model: { providerID: "test", id: "m" }, system: [], messages: baseMessages };
+    await host.callSession("compaction", compEvent);
+    assert.match(compEvent.result.summary, /\[SuperAgent — deterministic compaction reconstruction\]/);
+    await host.callSession("context", makeEvent(baseMessages));
+    assert.equal(host.compactCalls.length, 1);
+
+    // New archived messages beyond the threshold trigger another proactive compaction request.
+    const more = [
+      ...baseMessages,
+      { id: "pa2", role: "assistant", content: [{ type: "text", text: "second answer" }] },
+      { id: "pu3", role: "user", content: [{ type: "text", text: "third question" }] },
+    ];
+    await host.callSession("context", makeEvent(more));
+    assert.equal(host.compactCalls.length, 2);
+  } finally {
+    try {
+      if (cleanup) await cleanup();
+    } catch {
+      // ignore cleanup errors
+    }
+    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 });

@@ -6,7 +6,7 @@ Everything here runs offline and costs nothing. Tests never touch your real Open
 
 | Command | What it runs | Last verified result |
 |---|---|---|
-| `npm test` | Unit + integration tests (`node --test`), 14 test files | **88/88 pass** |
+| `npm test` | Unit + integration tests (`node --test`), 15 test files | **93/93 pass** |
 | `npm run typecheck` | `tsc --noEmit` (dev deps only) | **0 errors** |
 | `npm run build` / `npm pack --dry-run` | Compiles `src/` → `dist/` for npm package exports/bin (`prepack` runs build) and verifies the tarball | **exit 0**; 149-file / 1.4 MB tarball (304.7 kB packed; latest dry-run); installed from local tarball: CLI `.bin/adaptive-memory-engine help` and `import("adaptive-memory-engine")` / `"/opencode"` work under Node 24 (packaging fix after Node refused `.ts` under `node_modules`) |
 | `npm run bench:offline` | Deterministic A/B benchmark (simulated session, real `compileContext`), writes `benchmark/results-offline.json` and `docs/BENCHMARK_OFFLINE.md` | **exit 0**, see `docs/BENCHMARK.md` |
@@ -15,6 +15,7 @@ Everything here runs offline and costs nothing. Tests never touch your real Open
 | `npm run bench:concurrency` | Spawns 4 independent writer processes on one database (default 100 archive writes each + memory/metric writes) and verifies row counts + `PRAGMA integrity_check`; writes `benchmark/results-perf-concurrency.json` | **exit 0**, 400 archived messages + 80 memories + 216 metric rows, 0 errors, integrity `ok`, 2.73 s |
 | `npm run e2e:opencode` | Real installed OpenCode v2.5.1 + local mock provider, two-turn tool session through the plugin loaded via `.opencode/plugins` bridge | **32/32 checks pass** (also verified on OpenCode 2.7.0) |
 | `npm run e2e:opencode-package` | Same two-turn E2E, but the plugin is loaded from the package directory through `package.json` exports (`./server`), verifying the npm-installed package shape | **32/32 checks pass** on OpenCode 2.7.0 |
+| `npm run e2e:opencode-proactive` | Same package E2E with proactive compaction thresholds enabled; verifies host compaction request, deterministic replacement and TUI status snapshot | **pass** on OpenCode 2.7.0 (proactive=1, compaction_replaced=1, status file written) |
 | `npm run e2e:first-turn` | Real installed OpenCode v2.5.1 + local mock provider, **one** user turn with three 300-line reads: tests cold-start lazy tools, archive-note compression within the first turn, and retrieval via `history` in that same turn | **18/18 checks pass** |
 | `npm run e2e:revert-fork` | Real installed OpenCode v2 API server (`opencode serve`, isolated sandbox) + mock provider: two prompts, fork, staged revert/commit; verifies parent/child memory branches and engine metrics | **17/17 checks pass** |
 | `npm run e2e:late-attach` | Real `opencode serve` (isolated sandbox, same session across server restarts) + mock provider: phase 1 without the plugin, phase 2 with the plugin installed; verifies one-time bootstrap hint, journal backfill, retrieval-tool exposure and saved `Goals`/`In Progress` | **13/13 checks pass** |

@@ -67,7 +67,11 @@
   },
   "compaction": {
     "replaceNative": true,
-    "fallbackEnabled": true
+    "fallbackEnabled": true,
+    "proactive": true,
+    "proactiveMinArchivedMessages": 120,
+    "proactiveMaxChars": 400000,
+    "proactiveCooldownMs": 30000
   },
   "environment": {
     "trackToolFiles": true,

@@ -19,6 +19,8 @@ Coding agents burn most of their context on old tool outputs, repeated file read
 - **Structured memory, curated by the main agent.** Facts, decisions, constraints, tasks, and failed attempts are stored with scope, trust/provenance, versions, pinning, and supersede/invalidate/archive operations. Retrieval is deterministic keyword/file matching - no embeddings.
 - **Cache-stable context compilation.** Stable system prompt handling, fixed-order tools, monotonic compression/drop boundaries, and the memory block sent as a trailing message keep the provider prompt-cache prefix warm.
 - **Deterministic compaction replacement.** When OpenCode asks to compact, the plugin reconstructs a structured summary from memory, recent prompts, archive notes, and open issues - **zero summary LLM calls**.
+- **Proactive compaction guard.** While active, the plugin tracks raw archived history growth since the last compaction and asks OpenCode to compact when it crosses configurable thresholds (`compaction.proactive*`), preventing the "disable the plugin on a huge old session → provider 400" footgun.
+- **`/memory` TUI status screen.** The TUI part registers `/memory` (and `superagent` alias) and shows memory counts, archive size, requests, cache hit, tokens, cost, compaction events, and the last compile plan from a lightweight status snapshot (no DB access in the TUI process).
 - **Harness-agnostic core.** OpenCode is the primary target; Codex (MCP + lifecycle hooks) and DeepSeek Harness (Cordis plugin) adapters live separately.
 
 ```text
@@ -93,7 +95,7 @@ See [`docs/INSTALL.md`](docs/INSTALL.md) for details. The Codex adapter has part
 ### Verify and inspect
 
 ```sh
-npm test             # 89 unit/integration tests
+npm test             # 93 unit/integration tests
 npm run typecheck
 npm run build
 npm run cli -- stats --data-dir "$HOME/.superagent/engine"
@@ -106,12 +108,19 @@ The E2E suites run the real OpenCode CLI against a local mock provider (no API k
 ```sh
 npm run e2e:opencode              # project-local bridge
 npm run e2e:opencode-package      # package.json ./server exports path
+npm run e2e:opencode-proactive    # proactive compaction + TUI status snapshot
 npm run e2e:opencode-global       # global XDG plugin path
 npm run e2e:first-turn
 npm run e2e:revert-fork
 npm run e2e:late-attach
 npm run e2e:late-attach-full
 npm run e2e:compaction
+```
+
+Multi-repetition and real-task-pack benchmarks (paid; see [`docs/BENCHMARK_MULTI_REP.md`](docs/BENCHMARK_MULTI_REP.md)):
+
+```sh
+npm run bench:multi -- --suite local --tasks all --arms baseline,plugin,plugin-minimal --reps 3 --dry-run
 ```
 
 Set `OPENCODE_BIN` to test a specific OpenCode executable.
@@ -128,6 +137,7 @@ Configuration lives in `<dataDir>/config.json` (start from [`examples/config.jso
 | `memoryInjection.taskSelection` | `"focused"` | Injects the current task chain, linked records, goals, guardrails, and keyword/file hits instead of every open task. `"all"` restores the full list. |
 | `context.skipChildSessions` | `true` | Skips `task` subagent child sessions (forks stay active). Prevents subagent request amplification. |
 | `compaction.replaceNative` | `true` | Deterministic compaction reconstruction with no summary LLM call; `fallbackEnabled` keeps native compaction as a fallback. |
+| `compaction.proactive` | `true` | Requests host compaction when newly archived history since the last compaction reaches `proactiveMinArchivedMessages` (120) or `proactiveMaxChars` (400,000), keeping raw stored history bounded while the plugin is active. |
 | `retention.redactSecrets` | `false` (core) / `true` in `examples/config.json` | Pattern-based redaction of common API keys, tokens, Bearer headers, private keys, and password assignments at archive/memory ingest. Keep `false` for a byte-lossless archive. |
 | `tools.maxResponseChars` / `historyRetrieveMaxChars` | `8000` / `6000` | Caps memory/history tool responses; raise them if single-call retrieval matters more than tokens. |
 
@@ -175,18 +185,18 @@ Public project data as of December 2026; this is a feature/positioning compariso
 
 - **Quick off switch:** set `"enabled": false` in `<dataDir>/config.json` and restart OpenCode.
 - **Remove the plugin:** remove the package entry / bridge directory and restart OpenCode.
-- **Important for long sessions:** the plugin keeps outgoing requests small by compiling them at request time; OpenCode's stored raw history can therefore grow very large while the plugin is active. If you disable or uninstall the plugin on an old, long session, native requests or native compaction may exceed the provider's context limit and fail with a 400 error. Before disabling, run `/compact` on long sessions **while the plugin is still active**, or simply start fresh sessions. Engine data itself remains in `~/.superagent/engine` until you delete it.
+- **Important for long sessions:** the plugin keeps outgoing requests small by compiling them at request time. Proactive compaction (`compaction.proactive`, on by default) requests a deterministic host compaction once raw archived history grows past the thresholds, so stored history stays bounded while the plugin is active. On sessions that were already huge before upgrading (or if proactive compaction is disabled), run `/compact` **while the plugin is still active** before disabling/uninstalling, or start fresh sessions; otherwise native requests/compaction may exceed the provider's context limit and fail with a 400 error. Engine data itself remains in `~/.superagent/engine` until you delete it.
 - **Rollback memory state:** `npm run cli -- rollback <checkpointId>` or the OpenCode revert event; details in [`docs/ROLLBACK.md`](docs/ROLLBACK.md).
 
 ## Project layout
 
 ```text
 src/core/                  harness-independent engine (SQLite memory, archive, context compiler, budget, prompt optimizer, checkpoints, CLI)
-src/adapters/opencode/     OpenCode adapter (plugin object, message analysis, compaction replacement)
+src/adapters/opencode/     OpenCode adapter (plugin object, message analysis, compaction replacement, TUI /memory part, status snapshot)
 src/adapters/codex/        Codex MCP server + hook CLI + local marketplace generator
 src/adapters/deepseek-harness/  DeepSeek Harness Cordis plugin + package generator
-tests/                     89 node:test tests
-benchmark/                 offline/task-focus/perf/real-API A/B + real OpenCode mock E2E suites
+tests/                     93 node:test tests
+benchmark/                 offline/task-focus/perf/real-API A/B, multi-rep/task-pack orchestrator + real OpenCode mock E2E suites
 docs/                      architecture, install, benchmarks, testing, known limitations, rollback
 ```
 
@@ -198,6 +208,7 @@ docs/                      architecture, install, benchmarks, testing, known lim
 - [`docs/BENCHMARK.md`](docs/BENCHMARK.md) / [`docs/BENCHMARK_OFFLINE.md`](docs/BENCHMARK_OFFLINE.md) - offline A/B and cache modeling
 - [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) - verified gaps and honest limits
 - [`docs/TESTING.md`](docs/TESTING.md) - test suites and how to run them
+- [`docs/BENCHMARK_MULTI_REP.md`](docs/BENCHMARK_MULTI_REP.md) - multi-repetition and real-task-pack benchmark orchestrator
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) - development workflow
 - [`CHANGELOG.md`](CHANGELOG.md) - release history
 

@@ -72,6 +72,10 @@ export function defaultConfig() {
         compaction: {
             replaceNative: true,
             fallbackEnabled: true,
+            proactive: true,
+            proactiveMinArchivedMessages: 120,
+            proactiveMaxChars: 400_000,
+            proactiveCooldownMs: 30_000,
         },
         environment: {
             trackToolFiles: true,

@@ -37,6 +37,7 @@ const args = process.argv.slice(2);
 const keep = args.includes("--keep");
 const globalPlugin = args.includes("--global-plugin");
 const packagePlugin = args.includes("--package-plugin");
+const proactive = args.includes("--proactive");
 const portIdx = args.indexOf("--port");
 const port = Number(portIdx >= 0 ? args[portIdx + 1] : process.env.E2E_PORT || 4291);
 const reportIdx = args.indexOf("--report");
@@ -131,7 +132,18 @@ async function main() {
           dropOldAssistantAfterMessages: 2,
         },
         promptOptimizer: { mode: "minimal", blockedSources: [], allowedSources: [], protectedPrefixes: ["core/"] },
-        compaction: { replaceNative: true, fallbackEnabled: true },
+        compaction: {
+          replaceNative: true,
+          fallbackEnabled: true,
+          ...(proactive || process.env.E2E_PROACTIVE_MIN_MESSAGES
+            ? {
+                proactive: true,
+                proactiveMinArchivedMessages: Number(process.env.E2E_PROACTIVE_MIN_MESSAGES || 12),
+                proactiveMaxChars: 100000,
+                proactiveCooldownMs: 0,
+              }
+            : {}),
+        },
         environment: { trackToolFiles: true, verifyOnIdle: true, idleVerifyMinIntervalMs: 0, maxFilesPerRevalidate: 50 },
         queue: { injectPending: true, recoverOnOpen: true },
       },
@@ -360,6 +372,11 @@ async function main() {
     check("context compilation ran for each main request", (stats.events.context_compile ?? 0) >= 5, stats.events.context_compile);
     check("memory tool calls were recorded", (stats.events.memory_tool_call ?? 0) >= 2, stats.events.memory_tool_call);
     check("tool output archive metric recorded", (stats.events.tool_output_archived ?? 0) >= 1, stats.events.tool_output_archived);
+    if (proactive || process.env.E2E_PROACTIVE_MIN_MESSAGES) {
+      check("proactive compaction requested host compaction", (stats.events.proactive_compaction_requested ?? 0) >= 1, stats.events.proactive_compaction_requested ?? 0);
+      check("proactive compaction was replaced deterministically", (stats.events.compaction_replaced ?? 0) >= 1, stats.events.compaction_replaced ?? 0);
+      check("TUI status snapshot was written", existsSync(join(dataDir, "tui-status.json")));
+    }
     check("no adapter errors were recorded", !stats.events.adapter_error, stats.events.adapter_error);
     const mockMainSum = mainReqs.reduce((s, r) => s + (r.usage?.prompt_tokens ?? 0), 0);
     const mockAllSum = logLines.reduce((s, r) => s + (r.usage?.prompt_tokens ?? 0), 0);
