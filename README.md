@@ -198,6 +198,7 @@ All numbers are from committed benchmark runs; full methodology, per-task tables
 | **Prompt A/B** (3 repetitions x 9 tasks x 2 arms, plugin prompt vs minimal; 54 arm-runs) | Correctness identical (100% both arms). Fresh prompt **-12.4%** (pair p=.10, task-cluster p=.27), completion **-19.0%** (cluster p=.035, lower in all 3 reps), cache hit **+12.3pp** (pair p=.01, cluster p=.17). Total prompt essentially flat (-2.4%, not significant). |
 | **Rejected-request recovery** (real API, simulated 42,000-char request limit, 2026-12-31) | Baseline **1/4**, aborted at turn 2 with `400 context_length_exceeded (43,310 > 42,000)`; plugin **4/4**, **0 rejections**, recovered `RED-9042` from the lossless archive after files were deleted. Details: [`docs/BENCHMARK_REJECTION_RECOVERY.md`](docs/BENCHMARK_REJECTION_RECOVERY.md). |
 | **Live Codex E2E on OpenAI** (2027-01-01) | Codex CLI 0.179.0 with desktop auth: MCP `memory` stored a project fact, a fresh session recalled it without tools, **0 adapter errors**. Details: [`docs/CODEX_LIVE_E2E.md`](docs/CODEX_LIVE_E2E.md). |
+| **Live DeepSeek Harness E2E** (2027-01-01) | DSH 0.4.0-rc.2 headless + real `deepseek-v4.1-flash-1214` model: `memory` stored a project fact, fresh session recalled it via `systemPrompt.context` without tools, **0 adapter errors**; `dsh plugin add superagent-dsh@0.1.10` verified in isolated profile. Details: [`docs/DSH_LIVE_E2E.md`](docs/DSH_LIVE_E2E.md). |
 | **Deterministic compaction** (mock E2E 27/27; real-API `compaction-recall` task) | Zero summary LLM request in the plugin path. Real-API: plugin passed 3/3 runs; baseline full success 1/3 (prompt -91.2% / completion -94.3% vs baseline in fixed run 1). |
 | **Cross-session recall** (fresh session after both arms' session stores cleared; two models) | Plugin **7/7 runs passed**; baseline **0/7** (could not recall facts). |
 | **Fair archive recall** (simulated 120k-char limit, both arms 4/4) | Plugin prompt **-57.4%**, completion **-51.6%**, peak request chars **-61.6%**, main requests 9 vs 14. |
@@ -258,6 +259,7 @@ docs/                      architecture, install, benchmarks, testing, known lim
 - [`docs/WHY_SUPERAGENT.md`](docs/WHY_SUPERAGENT.md) - no second LLM, deterministic compaction, lossless recall
 - [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) - self-audit, hardening checklist, encryption options
 - [`docs/CODEX_LIVE_E2E.md`](docs/CODEX_LIVE_E2E.md) - live OpenAI Codex E2E results
+- [`docs/DSH_LIVE_E2E.md`](docs/DSH_LIVE_E2E.md) - live DeepSeek Harness 0.4 E2E with a real model
 - [`docs/BENCHMARK_REJECTION_RECOVERY.md`](docs/BENCHMARK_REJECTION_RECOVERY.md) - rejected-request recovery measurement
 - [`docs/TESTING.md`](docs/TESTING.md) - test suites and how to run them
 - [`docs/BENCHMARK_MULTI_REP.md`](docs/BENCHMARK_MULTI_REP.md) - multi-repetition and real-task-pack benchmark orchestrator

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.9] - 2027-01-01
+
+### Added
+
+- **Live DeepSeek Harness 0.4 E2E with a real model.** Isolated DSH `0.4.0-rc.2` headless profile configured with an `llm-pi-ai` OpenDesign Go route (`deepseek-v4.1-flash-1214`, key from `opencode auth export` into child env only): `memory` tool stored a project fact, fresh session recalled it without tools via `systemPrompt.context`, 2/2 prompts processed, **0 adapter errors**. Documented in `docs/DSH_LIVE_E2E.md` and linked from DSH/OpenCode READMEs.
+- **DSH plugin-add path verified.** Installed `pnpm` 12.31.0 (previous blocker) and verified `dsh plugin --profile web add superagent-dsh@0.1.10` in an isolated profile: dependency + `dsh.profile.bundles` updated, package files installed.
+- Published as `superagent-opencode@0.2.9`, `superagent-dsh@0.1.10`. Note: OpenAI rejected-request recovery is not measured yet because no OpenAI API key is available; the live OpenAI Codex E2E (memory write + fresh-session recall) passed and is documented in `docs/CODEX_LIVE_E2E.md`.
+
 ## [0.2.8] - 2027-01-01
 
 ### Added
