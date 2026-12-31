@@ -189,7 +189,7 @@ test("Codex plugin generator writes a local marketplace and hook CLI responds", 
     assert.ok(existsSync(wrapperPath));
     const wrapperText = readFileSync(wrapperPath, "utf8");
     assert.ok(wrapperText.includes(JSON.stringify(dataDir)));
-    for (const event of ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SessionEnd"]) {
+    for (const event of ["SessionStart", "UserPromptSubmit", "PreCompact", "PostCompact", "PostToolUse", "Stop", "SessionEnd"]) {
       assert.ok(Array.isArray(hooks.hooks[event]) && hooks.hooks[event].length > 0, `missing hook event ${event}`);
       assert.match(hooks.hooks[event][0].hooks[0].command, /codex-hook\.mjs/);
     }
@@ -232,6 +232,89 @@ test("Codex plugin generator writes a local marketplace and hook CLI responds", 
     });
     assert.equal(bad.status, 0);
     assert.equal(bad.stdout.trim(), "");
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("Codex post-compact memory injection, compaction metrics, and large tool-output compression", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-codex-compact-"));
+  const cwd = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(cwd, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const env = { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir };
+  try {
+    handleCodexHook({ hook_event_name: "UserPromptSubmit", session_id: "s_codex_compact", turn_id: "t1", cwd, prompt: "Remember the project uses bun." }, env);
+    const mcp = createCodexMcpServer(env);
+    try {
+      mcp.handle({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "memory", arguments: { ops: [{ op: "insert", record: { category: "Known Facts", content: "Codex compaction keeps structured memory.", importance: 0.9 } }] } },
+      });
+    } finally {
+      mcp.close();
+    }
+    const pre = handleCodexHook({ hook_event_name: "PreCompact", session_id: "s_codex_compact", turn_id: "t1", cwd, trigger: "auto" }, env);
+    assert.equal(pre.warning, undefined);
+    const post = handleCodexHook({ hook_event_name: "PostCompact", session_id: "s_codex_compact", turn_id: "t1", cwd, trigger: "auto" }, env);
+    assert.equal(post.warning, undefined);
+    const start = handleCodexHook({ hook_event_name: "SessionStart", session_id: "s_codex_compact", cwd, source: "compact" }, env);
+    const ctx = (start.output as any)?.hookSpecificOutput?.additionalContext as string;
+    assert.match(ctx, /<adaptive-memory>/);
+    assert.match(ctx, /Codex compaction keeps structured memory\./);
+    const startup = handleCodexHook({ hook_event_name: "SessionStart", session_id: "s_codex_compact", cwd, source: "startup" }, env);
+    assert.equal(startup.output, undefined);
+
+    const big = "X".repeat(25_000);
+    const bash = handleCodexHook(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "s_codex_compact",
+        turn_id: "t2",
+        cwd,
+        tool_name: "Bash",
+        tool_use_id: "call_codex_big",
+        tool_input: {},
+        tool_response: { stdout: big, stderr: "", interrupted: false, isImage: false, noOutputExpected: false },
+      },
+      env,
+    );
+    const out = bash.output as any;
+    assert.equal(out?.decision, "block");
+    assert.match(out?.reason, /\[SuperAgent archive note\]/);
+    assert.match(out?.reason, /not a failure/);
+    assert.match(out?.reason, /history/);
+    const small = handleCodexHook(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "s_codex_compact",
+        cwd,
+        tool_name: "Bash",
+        tool_use_id: "call_codex_small",
+        tool_input: {},
+        tool_response: { stdout: "ok", stderr: "", interrupted: false, isImage: false, noOutputExpected: false },
+      },
+      env,
+    );
+    assert.equal(small.output, undefined);
+
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      const row = engine.db.get<{ bytes: number; content: string }>("SELECT bytes, content FROM tool_outputs WHERE session_id = 's_codex_compact' AND call_id = 'call_codex_big'");
+      assert.ok(row && row.bytes >= 25_000);
+      assert.ok(row!.content.startsWith("XXXX"));
+      const kinds = engine.db.all<{ kind: string }>("SELECT DISTINCT kind FROM metric_events");
+      const names = kinds.map((k) => k.kind);
+      assert.ok(names.includes("compaction_pre"));
+      assert.ok(names.includes("compaction_post"));
+      const errors = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'adapter_error'");
+      assert.equal(errors?.c, 0);
+    } finally {
+      engine.close();
+    }
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.12] - 2027-01-01
+
+### Added
+
+- **Codex parity hooks.** `SessionStart` (`source: "compact"`) re-injects the project memory block via `additionalContext` (`codex.injectMemoryOnCompact`); `PreCompact`/`PostCompact` record compaction lifecycle metrics; `PostToolUse` compresses very large tool outputs into a lossless archive note via Codex hook `decision: "block"` feedback (`codex.compressToolOutputs`, threshold `codex.compressToolOutputChars` = 20000; note clarifies the tool already ran and is not a failure; original stays in archive). Native Codex compaction summary/system prompt remain active/untouched; no old-history rewrite.
+- **DeepSeek Harness parity.** `tools/post-execute` waterfall listener compresses very large tool outputs into a lossless archive note (`dsh.compressToolOutputs`, threshold `dsh.compressToolOutputChars` = 20000); original stays in archive and is retrievable with `history`. Live DSH 0.4 test: 22k-char output replaced with archive note, full 22,001-byte original archived, 0 adapter errors.
+- Codex live test: PostToolUse compression verified with lowered threshold in isolated `CODEX_HOME` (archive note in transcript, full output archived, 0 adapter errors). Tests: **100/100**. Published as `superagent-opencode@0.2.12`, `superagent-codex@0.1.7`, `superagent-dsh@0.1.11`.
+
 ## [0.2.11] - 2027-01-01
 
 ### Added

@@ -39,3 +39,9 @@ Observed:
 - `memory.db`: 2 journaled prompts total, both `processed`; **0 adapter errors**.
 
 This confirms the real Codex plugin path works end-to-end on OpenAI: MCP tool writes to project memory, hooks journal prompts/archive tool output, and a fresh session recalls the fact from the injected project memory block without tool calls.
+
+## Additional Codex parity features tested live (2027-01-01)
+
+- **PostToolUse large-output compression:** with an isolated test config setting `codex.compressToolOutputChars: 500`, a Bash run producing 22k characters triggered the hook: Codex transcript shows `[SuperAgent archive note] The tool already ran successfully; this is an archive note, not a failure... history tool: action:"retrieve", ref:"tool:<id>"` in the tool feedback; the full output is archived in `memory.db` and the run completed with 0 adapter errors. Note: in Codex's code-mode `exec` wrapper the `decision: "block"` feedback surfaces as script feedback; the note explicitly clarifies it is not a failure. Default threshold remains `20000`.
+- **PreCompact/PostCompact/SessionStart compact:** hooks added and covered by unit tests (compaction lifecycle metrics, `SessionStart` with `source: "compact"` re-injects the project memory block via `additionalContext`). Codex hook API does not support steering or replacing the native compaction summary; `PreCompact`/`PostCompact` only expose universal fields (`continue:false` stops compaction, which is unsafe on overflow recovery), so native compaction stays active and is not replaced.
+- Tests: **100/100** pass.

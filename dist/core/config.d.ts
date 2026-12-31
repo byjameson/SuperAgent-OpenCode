@@ -187,6 +187,22 @@ export interface EngineConfig {
         /** Inline tool-output character threshold above which Claude PostToolUse compresses to an archive note. */
         compressToolOutputChars: number;
     };
+    /** Codex adapter hooks: post-compact memory re-injection and inline tool-output compression. */
+    codex: {
+        /** SessionStart (source="compact") hook re-injects the project memory block after compaction. */
+        injectMemoryOnCompact: boolean;
+        /** PostToolUse hook replaces very large tool outputs with an archive note via decision:block reason (original stays in history). */
+        compressToolOutputs: boolean;
+        /** Inline tool-output character threshold above which Codex PostToolUse compresses to an archive note. */
+        compressToolOutputChars: number;
+    };
+    /** DeepSeek Harness adapter: inline tool-output compression via tools/post-execute. */
+    dsh: {
+        /** tools/post-execute listener replaces very large tool outputs with an archive note (original stays in history). */
+        compressToolOutputs: boolean;
+        /** Inline tool-output character threshold above which DSH compresses to an archive note. */
+        compressToolOutputChars: number;
+    };
     debug: boolean;
     benchmark: {
         apiBudgetUsd: number;

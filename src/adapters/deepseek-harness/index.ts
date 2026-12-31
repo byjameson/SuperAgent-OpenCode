@@ -240,6 +240,50 @@ export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
   if (typeof ctx?.inject === "function") ctx.inject(["systemPrompt"], registerContext);
   else registerContext(ctx);
 
+  // Compress very large tool results in-flight via tools/post-execute (original stays in the lossless archive).
+  if (typeof ctx?.on === "function") {
+    try {
+      ctx.on("tools/post-execute", async (exec: any, result: any, next: () => Promise<any>) => {
+        const decision = await next();
+        try {
+          if (!activeEngine.cfg.dsh.compressToolOutputs || !decision || decision.kind !== "accept") return decision;
+          const content = Array.isArray(decision.content) ? decision.content : result?.content;
+          const text = extractText(content);
+          if (!text || text.length <= activeEngine.cfg.dsh.compressToolOutputChars) return decision;
+          const callId = typeof exec?.callId === "string" ? exec.callId : "";
+          if (!callId) return decision;
+          const tctx = toolCallContextFromExec(exec, fallback);
+          if (!tctx.sessionId) return decision;
+          const tool = typeof exec?.name === "string" ? exec.name : "tool";
+          let id = "";
+          const existing = activeEngine.archive.findToolOutputByCallId(tctx.sessionId, callId);
+          if (existing) id = existing.id;
+          else {
+            id = `out_${sha256(`${tctx.sessionId}|${callId}`).slice(0, 20)}`;
+            activeEngine.archive.archiveToolOutput({
+              id,
+              sessionId: tctx.sessionId,
+              projectId: tctx.projectId,
+              tool,
+              callId,
+              messageId: null,
+              content: truncateText(text, activeEngine.cfg.retention.maxToolOutputBytes),
+              exitCode: result?.isError ? 1 : null,
+            });
+            activeEngine.metrics.recordEvent("tool_output_archived", { sessionId: tctx.sessionId, projectId: tctx.projectId, data: { tool, callId, bytes: text.length } });
+          }
+          const note = `[SuperAgent archive note] Tool output (${text.length} chars) was archived losslessly. Retrieve the full text with the history tool: action:"retrieve", ref:"tool:${id}". Use it when exact details are needed; do not re-run the tool unless the source changed.`;
+          return { ...decision, content: [{ type: "text", text: note }] };
+        } catch (err) {
+          logAdapterError("tools.post-execute", err, typeof exec?.agent?.session?.id === "string" ? exec.agent.session.id : null);
+          return decision;
+        }
+      });
+    } catch (err) {
+      logAdapterError("ctx.on(tools/post-execute)", err);
+    }
+  }
+
   // Journal prompts / archive tool outputs / close turn state from session events.
   const onSessionEvent = (session: any, event: any): void => {
     try {

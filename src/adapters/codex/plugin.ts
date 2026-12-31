@@ -150,6 +150,8 @@ export function writeCodexMarketplace(rootDir: string, options: CodexPluginOptio
     hooks: {
       SessionStart: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10, additionalContextLimit: 4000 }] }],
       UserPromptSubmit: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10, additionalContextLimit: 4000 }] }],
+      PreCompact: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10 }] }],
+      PostCompact: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10 }] }],
       PostToolUse: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10 }] }],
       Stop: [{ hooks: [{ type: "command", command: hookCommand, timeout: 10 }] }],
       SessionEnd: [{ hooks: [{ type: "command", command: hookCommand, timeout: 3 }] }],

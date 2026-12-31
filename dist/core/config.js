@@ -111,6 +111,15 @@ export function defaultConfig() {
             compressToolOutputs: true,
             compressToolOutputChars: 20_000,
         },
+        codex: {
+            injectMemoryOnCompact: true,
+            compressToolOutputs: true,
+            compressToolOutputChars: 20_000,
+        },
+        dsh: {
+            compressToolOutputs: true,
+            compressToolOutputChars: 20_000,
+        },
         debug: false,
         benchmark: {
             apiBudgetUsd: 0,

@@ -50,8 +50,8 @@ This is what "unlock your models" means in practice: requests that would normall
 ## Harness coverage
 
 - **OpenCode**: full context compiler, deterministic compaction replacement, proactive compaction guard, `/memory` TUI status.
-- **DeepSeek Harness**: Cordis plugin with `memory`/`memory_search`/`history` tools and `systemPrompt.context` memory block.
-- **OpenAI Codex**: MCP server + lifecycle hooks; native compaction and system prompt untouched.
+- **DeepSeek Harness**: Cordis plugin with `memory`/`memory_search`/`history` tools, `systemPrompt.context` memory block, and `tools/post-execute` large tool-output compression into lossless archive notes; native compaction unchanged.
+- **OpenAI Codex**: MCP server + lifecycle hooks; `PreCompact`/`PostCompact` lifecycle metrics, `SessionStart` (`compact`) re-injects memory, and `PostToolUse` compresses very large tool outputs into lossless archive notes (hook `decision: "block"` feedback); native compaction summary and system prompt stay active/untouched (no deterministic summary replacement, no old-history rewrite).
 - **Claude Code**: MCP server + lifecycle hooks + skill; `PreCompact` steers the native compaction summary with deterministic structured-memory instructions, `SessionStart` (`compact`) re-injects memory, and `PostToolUse` compresses very large Bash/MCP/string outputs into lossless archive notes; native summary LLM and system prompt stay active/untouched (no deterministic summary replacement, no old-history rewrite).
 
 See the main repo README and [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) for the full design.

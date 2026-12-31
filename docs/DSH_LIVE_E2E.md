@@ -50,3 +50,9 @@ Observed:
 - `memory.db`: 2 journaled prompts total, both `processed`; **0 adapter errors**.
 
 This confirms the real DSH plugin path on DSH 0.4.0-rc.2 with a live model: tool registration, prompt journaling, `systemPrompt.context` memory injection, and fresh-session recall all work.
+
+## Additional DSH parity feature tested live (2027-01-01)
+
+- **`tools/post-execute` large tool-output compression:** asked DSH headless to run a script printing 22,000 characters. The tool_result delivered to the model became:
+  `[SuperAgent archive note] Tool output (22001 chars) was archived losslessly. Retrieve the full text with the history tool: action:"retrieve", ref:"tool:out_f8197acdad3eecb9ce24"...`
+  and the model replied `DONE`. `memory.db` stores the full 22,001-byte original in `tool_outputs`; **0 adapter errors**. Native DSH compaction remains unchanged (no compaction replacement); the plugin adds in-flight tool-output compression plus the existing memory context/tools.

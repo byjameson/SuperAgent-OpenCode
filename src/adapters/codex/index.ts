@@ -3,7 +3,7 @@
  *
  * Codex plugins are not OpenCode plugins: Codex loads a manifest with MCP servers
  * and lifecycle hooks (JSON on stdin/stdout). This adapter therefore exposes:
- *  - `handleCodexHook`: SessionStart/UserPromptSubmit/PostToolUse/Stop/SessionEnd;
+ *  - `handleCodexHook`: SessionStart/UserPromptSubmit/PreCompact/PostCompact/PostToolUse/Stop/SessionEnd;
  *  - `createCodexMcpServer`: a stdio MCP tool server (`memory`, `memory_search`, `history`);
  *  - `writeCodexMarketplace`: generates a local Codex plugin + marketplace folder.
  *
@@ -84,6 +84,7 @@ function toolResponseText(response: unknown): string {
   if (typeof response === "string") return response;
   if (response && typeof response === "object") {
     const rec = response as Record<string, unknown>;
+    if (typeof rec.stdout === "string") return [rec.stdout, typeof rec.stderr === "string" ? rec.stderr : ""].filter(Boolean).join("\n");
     if (typeof rec.text === "string") return rec.text;
     if (typeof rec.output === "string") return rec.output;
     if (typeof rec.content === "string") return rec.content;
@@ -175,6 +176,32 @@ export function handleCodexHook(rawEvent: unknown, env: NodeJS.ProcessEnv = proc
     const cfg = engine.cfg;
     rememberSession(engine, sessionId, cwd, projectId);
     if (eventName === "SessionStart") {
+      if (!cfg.codex.injectMemoryOnCompact || String(ev.source || "") !== "compact") return {};
+      if (!cfg.memoryInjection.enabled) return {};
+      const block = engine.retrieval.buildMemoryBlock({
+        projectId,
+        sessionId,
+        branchId: sessionId,
+        ...memoryBlockOption(cfg),
+        queryText: "",
+        now: Date.now(),
+      });
+      if (!block.text) return {};
+      return {
+        output: {
+          hookSpecificOutput: {
+            hookEventName: "SessionStart",
+            additionalContext: buildCodexMemoryContext(block.text),
+          },
+        },
+      };
+    }
+    if (eventName === "PreCompact") {
+      engine.metrics.recordEvent("compaction_pre", { sessionId, projectId, data: { trigger: String(ev.trigger || ""), turnId: String(ev.turn_id || "") } });
+      return {};
+    }
+    if (eventName === "PostCompact") {
+      engine.metrics.recordEvent("compaction_post", { sessionId, projectId, data: { trigger: String(ev.trigger || ""), turnId: String(ev.turn_id || "") } });
       return {};
     }
     if (eventName === "UserPromptSubmit") {
@@ -225,13 +252,18 @@ export function handleCodexHook(rawEvent: unknown, env: NodeJS.ProcessEnv = proc
     if (eventName === "PostToolUse") {
       const callId = String(ev.tool_use_id || "");
       const tool = String(ev.tool_name || "tool");
+      let archivedId = "";
+      let archivedChars = 0;
       if (cfg.retention.archiveMessages && callId) {
         const existing = engine.archive.findToolOutputByCallId(sessionId, callId);
         if (!existing) {
           const content = toolResponseText(ev.tool_response);
           if (content) {
+            const id = `out_${sha256(`${sessionId}|${callId}`).slice(0, 20)}`;
+            archivedId = id;
+            archivedChars = content.length;
             engine.archive.archiveToolOutput({
-              id: `out_${sha256(`${sessionId}|${callId}`).slice(0, 20)}`,
+              id,
               sessionId,
               projectId,
               tool,
@@ -242,9 +274,16 @@ export function handleCodexHook(rawEvent: unknown, env: NodeJS.ProcessEnv = proc
             });
             engine.metrics.recordEvent("tool_output_archived", { sessionId, projectId, data: { tool, callId, bytes: content.length } });
           }
+        } else {
+          archivedId = existing.id;
+          archivedChars = existing.content.length;
         }
       }
       if (cfg.environment.trackToolFiles) trackFilesFromInput(engine, projectId, cwd, ev.tool_input);
+      if (cfg.codex.compressToolOutputs && archivedId && archivedChars > cfg.codex.compressToolOutputChars) {
+        const note = `[SuperAgent archive note] The tool already ran successfully; this is an archive note, not a failure. Tool output (${archivedChars} chars) was archived losslessly. Retrieve the full text with the history tool: action:"retrieve", ref:"tool:${archivedId}". Use it when exact details are needed; do not re-run the tool unless the source changed.`;
+        return { output: { decision: "block", reason: note } };
+      }
       return {};
     }
     if (eventName === "Stop") {
