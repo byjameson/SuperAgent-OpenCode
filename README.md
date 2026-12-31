@@ -247,6 +247,20 @@ docs/                      architecture, install, benchmarks, testing, known lim
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) - development workflow
 - [`CHANGELOG.md`](CHANGELOG.md) - release history
 
+## Connect & support
+
+If SuperAgent helps you, you can support its development:
+
+- **GitHub Sponsors (preferred):** https://github.com/sponsors/byjameson
+- **Crypto donations** — double-check the network and full address before sending; crypto transfers are irreversible:
+  - **EVM-compatible networks** (Ethereum, BNB Smart Chain, Polygon, Optimism, Arbitrum One, Base, Avalanche C-Chain): `0xa4dEc84Fe6F13c8A3b8707446D6892a6E272285c`
+  - **Solana:** `EDqs8w4JkS5vAAfxmsB7fAQwoauEYufYXvMWFW9aYPdc`
+  - **Bitcoin:** `bc1qsq4mdtf0dlfvppllqwdaknxrq6xkjgsrx6ctgm`
+
+Donations fund development time, compute, and maintenance. They do not buy influence over results, reviews, or roadmap decisions.
+
+**Connect:** [GitHub](https://github.com/byjameson) · [X](https://x.com/aigokhan) · [LinkedIn](https://www.linkedin.com/in/g%C3%B6khan-cava-874a32157/) · [dev.to](https://dev.to/mycute_97b39c4e34027570f9) · [Instagram](https://instagram.com/quantsinner) · [Medium](https://medium.com/@myredditacc9393) · gokhancava@gmail.com
+
 ## License
 
 MIT - see [`LICENSE`](LICENSE).

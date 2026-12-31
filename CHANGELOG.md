@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.7] - 2027-01-01
+
+### Changed
+
+- **Added Connect & Support sections and GitHub Sponsors funding config to all SuperAgent repos.** READMEs now list Gökhan Çava's public social accounts (GitHub, X, LinkedIn, dev.to, Instagram, Medium, email), GitHub Sponsors (`github.com/sponsors/byjameson`), and crypto donation addresses from the public Atom Zero donation policy: EVM-compatible networks (`0xa4dEc84Fe6F13c8A3b8707446D6892a6E272285c`), Solana (`EDqs8w4JkS5vAAfxmsB7fAQwoauEYufYXvMWFW9aYPdc`), and Bitcoin (`bc1qsq4mdtf0dlfvppllqwdaknxrq6xkjgsrx6ctgm`). Added `.github/FUNDING.yml` (`github: byjameson`) to all four repos. Docs-only release; tests unchanged (**97/97**). Published as `superagent-opencode@0.2.7`, `superagent-dsh@0.1.8`, `superagent-codex@0.1.5`, `superagent-claude@0.1.8`.
+
 ## [0.2.6] - 2027-01-01
 
 ### Changed
