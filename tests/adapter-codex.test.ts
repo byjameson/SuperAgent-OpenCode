@@ -177,6 +177,11 @@ test("Codex plugin generator writes a local marketplace and hook CLI responds", 
     assert.equal(manifest.name, "superagent");
     assert.equal(manifest.mcpServers, "./.mcp.json");
     assert.equal(manifest.hooks, "./hooks/hooks.json");
+    assert.equal(manifest.interface.composerIcon, "./assets/icon.png");
+    assert.equal(manifest.interface.logo, "./assets/icon.png");
+    const iconPath = join(generated.pluginDir, "assets", "icon.png");
+    assert.ok(existsSync(iconPath));
+    assert.ok(readFileSync(iconPath).length > 1000);
     const mcp = JSON.parse(readFileSync(join(generated.pluginDir, ".mcp.json"), "utf8"));
     assert.equal(mcp.mcpServers.adaptive_memory.env.ADAPTIVE_MEMORY_DIR, dataDir);
     const hooks = JSON.parse(readFileSync(join(generated.pluginDir, "hooks", "hooks.json"), "utf8"));

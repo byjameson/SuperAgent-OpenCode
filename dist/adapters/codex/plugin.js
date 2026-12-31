@@ -14,6 +14,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CODEX_ADAPTER_ID, CODEX_ADAPTER_VERSION } from "./index.js";
+import { SUPERAGENT_ICON_PNG_BASE64 } from "./icon-asset.js";
 const PLUGIN_NAME = "superagent";
 const MARKETPLACE_NAME = "adaptive-local";
 function siblingScript(name) {
@@ -47,8 +48,10 @@ export function writeCodexMarketplace(rootDir, options = {}) {
     const marketplaceDir = join(root, ".agents", "plugins");
     const pluginMetaDir = join(pluginDir, ".codex-plugin");
     const hooksDir = join(pluginDir, "hooks");
-    for (const dir of [marketplaceDir, pluginMetaDir, hooksDir])
+    const assetsDir = join(pluginDir, "assets");
+    for (const dir of [marketplaceDir, pluginMetaDir, hooksDir, assetsDir])
         mkdirSync(dir, { recursive: true });
+    writeFileSync(join(assetsDir, "icon.png"), Buffer.from(SUPERAGENT_ICON_PNG_BASE64, "base64"));
     const env = { ADAPTIVE_MEMORY_DIR: cfg.dataDir };
     if (cfg.configPath)
         env.ADAPTIVE_MEMORY_CONFIG = cfg.configPath;
@@ -79,6 +82,9 @@ export function writeCodexMarketplace(rootDir, options = {}) {
             developerName: "Gökhan Çava",
             category: "Developer Tools",
             capabilities: ["Read", "Write"],
+            brandColor: "#2563EB",
+            composerIcon: "./assets/icon.png",
+            logo: "./assets/icon.png",
         },
     };
     const mcp = {

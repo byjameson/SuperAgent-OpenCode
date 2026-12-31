@@ -11,6 +11,7 @@ export declare function writeClaudePlugin(rootDir: string, options?: ClaudePlugi
     marketplacePath: string;
     mcpPath: string;
     hooksPath: string;
+    iconPath: string;
     pluginName: string;
     marketplaceName: string;
 };

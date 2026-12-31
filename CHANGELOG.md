@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.4] - 2026-12-31
+
+### Added
+
+- **Shared SuperAgent icon across plugin manifests.** Added a 512x512 PNG icon (`assets/icon.png`) and wired it into generated plugins: Claude Code `.claude-plugin/icon.png` + `plugin.json` `icon`, Codex `assets/icon.png` + `interface.composerIcon` / `interface.logo` (plus `brandColor`), and the standalone DSH package `icon` field. Generators embed the icon so regenerated plugins include it automatically. Tests: **97/97**. Published as `superagent-claude@0.1.5`, `superagent-codex@0.1.2`, `superagent-dsh@0.1.5`, `superagent-opencode@0.2.4`.
+
 ## [0.2.3] - 2026-12-31
 
 ### Fixed

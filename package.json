@@ -1,6 +1,6 @@
 {
   "name": "superagent-opencode",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "type": "module",
   "description": "SuperAgent — local-first memory, lossless archive, and cache-stable context engine for coding agents (OpenCode plugin). A 2027 gift to humanity by Gökhan Çava.",
   "author": "Gökhan Çava <gokhancava@gmail.com>",

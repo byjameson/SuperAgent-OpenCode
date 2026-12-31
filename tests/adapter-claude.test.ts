@@ -159,10 +159,13 @@ test("Claude Code plugin generator writes manifest, marketplace, MCP, hooks and 
     const generated = writeClaudePlugin(root, { version: "0.1.0" });
     assert.ok(existsSync(generated.manifestPath));
     assert.ok(existsSync(generated.marketplacePath));
+    assert.ok(existsSync(generated.iconPath));
+    assert.ok(readFileSync(generated.iconPath).length > 1000);
     const manifest = JSON.parse(readFileSync(generated.manifestPath, "utf8"));
     assert.equal(manifest.name, "superagent");
     assert.equal(manifest.version, "0.1.0");
     assert.equal(manifest.license, "MIT");
+    assert.equal(manifest.icon, "./.claude-plugin/icon.png");
     const marketplace = JSON.parse(readFileSync(generated.marketplacePath, "utf8"));
     assert.equal(marketplace.name, "superagent-marketplace");
     assert.ok(typeof marketplace.description === "string" && marketplace.description.length > 0);

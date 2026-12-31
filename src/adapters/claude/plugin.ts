@@ -11,6 +11,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { CLAUDE_ADAPTER_VERSION } from "./index.ts";
+import { SUPERAGENT_ICON_PNG_BASE64 } from "./icon-asset.ts";
 
 export const CLAUDE_PLUGIN_NAME = "superagent";
 export const CLAUDE_MARKETPLACE_NAME = "superagent-marketplace";
@@ -31,6 +32,7 @@ export function writeClaudePlugin(rootDir: string, options: ClaudePluginOptions 
   marketplacePath: string;
   mcpPath: string;
   hooksPath: string;
+  iconPath: string;
   pluginName: string;
   marketplaceName: string;
 } {
@@ -53,6 +55,7 @@ export function writeClaudePlugin(rootDir: string, options: ClaudePluginOptions 
     repository: "https://github.com/byjameson/SuperAgent-Claude",
     license: "MIT",
     keywords: ["memory", "archive", "sqlite", "claude-code", "superagent"],
+    icon: "./.claude-plugin/icon.png",
   };
   const marketplace = {
     name: CLAUDE_MARKETPLACE_NAME,
@@ -108,6 +111,8 @@ Use \`memory_search\` for records not already in the injected memory block, and 
 Memory and archive data stay local in SQLite; no network calls or telemetry are made.
 `;
 
+  const iconPath = join(pluginMetaDir, "icon.png");
+  writeFileSync(iconPath, Buffer.from(SUPERAGENT_ICON_PNG_BASE64, "base64"));
   writeNoBom(join(pluginMetaDir, "plugin.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   writeNoBom(join(pluginMetaDir, "marketplace.json"), `${JSON.stringify(marketplace, null, 2)}\n`);
   writeNoBom(join(root, ".mcp.json"), `${JSON.stringify(mcp, null, 2)}\n`);
@@ -120,6 +125,7 @@ Memory and archive data stay local in SQLite; no network calls or telemetry are 
     marketplacePath: join(pluginMetaDir, "marketplace.json"),
     mcpPath: join(root, ".mcp.json"),
     hooksPath: join(hooksDir, "hooks.json"),
+    iconPath,
     pluginName: CLAUDE_PLUGIN_NAME,
     marketplaceName: CLAUDE_MARKETPLACE_NAME,
   };
