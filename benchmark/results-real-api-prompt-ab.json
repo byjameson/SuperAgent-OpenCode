@@ -1,0 +1,1089 @@
+{
+  "generatedAt": "2026-12-26T11:13:50.971Z",
+  "provider": "openscale",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "profile": "cache-stable",
+  "settings": {
+    "keepRecentMessages": 4,
+    "toolOutputRecentWindow": 1,
+    "compressedToolPreviewChars": 200,
+    "cacheStableBatchMessages": 4,
+    "autoRetrieveLimit": 8,
+    "taskSelection": "focused",
+    "configPreset": null,
+    "promptOptimizerModes": {
+      "plugin": "plugin",
+      "plugin-all": "plugin (preset may override)",
+      "plugin-minimal": "minimal"
+    },
+    "arms": [
+      "plugin",
+      "plugin-minimal"
+    ],
+    "pluginAllUsesTaskSelection": "all",
+    "focusedFallbackRecords": 5,
+    "defaultTokens": 8000,
+    "preserveStablePrefix": true,
+    "compactionAuto": false,
+    "pricing": "not configured (no cost computed; token counts only)"
+  },
+  "caps": {
+    "maxPromptTokens": 1500000,
+    "maxCompletionTokens": 60000,
+    "maxRequests": 60
+  },
+  "auth": {
+    "source": "opencode auth export (integration=openscale)"
+  },
+  "tasks": [
+    {
+      "id": "smoke",
+      "arms": {
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d4df15ec3ffeC5TTBvBDHL80B5",
+          "sessionIds": [
+            "ses_d4df15ec3ffeC5TTBvBDHL80B5"
+          ],
+          "provider": {
+            "requests": 3,
+            "mainRequests": 2,
+            "auxRequests": 1,
+            "promptTokens": 9257,
+            "completionTokens": 184,
+            "cachedTokens": 4224,
+            "freshPromptTokens": 5033,
+            "cacheHitRatio": 0.456,
+            "reasoningTokens": 135,
+            "mainPromptTokens": 8774,
+            "mainCompletionTokens": 122,
+            "mainCachedTokens": 4224,
+            "mainReasoningTokens": 79,
+            "mainPromptChars": 3373,
+            "peakPromptChars": 2251,
+            "compressedNoteRequests": 2,
+            "memoryBlockRequests": 1,
+            "memoryToolsExposed": true,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory",
+              "memory_search",
+              "history"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 41948,
+              "freshSession": true,
+              "sessionID": "ses_d4df15ec3ffeC5TTBvBDHL80B5",
+              "assistantChars": 8,
+              "assistantText": "SMOKE_OK",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 smoke reply",
+              "ok": true
+            },
+            {
+              "name": "cache-stable prefix: every main request exposes the same full memory tool set",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 2,
+              "context_compile": 2,
+              "idle_verify": 1,
+              "memory_onboarding_hint": 1,
+              "prompt_journaled": 1,
+              "prompt_optimizer_findings": 2,
+              "request": 3,
+              "tool_output_archived": 1
+            },
+            "requests": {
+              "count": 3,
+              "inputTokens": 9257,
+              "outputTokens": 49,
+              "reasoningTokens": 135,
+              "cacheReadTokens": 4224,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 5033,
+              "cacheHitRatio": 0.45630333801447553,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        },
+        "plugin-minimal": {
+          "arm": "plugin-minimal",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d4df0b854ffeiI6xzPa42zFyiU",
+          "sessionIds": [
+            "ses_d4df0b854ffeiI6xzPa42zFyiU"
+          ],
+          "provider": {
+            "requests": 3,
+            "mainRequests": 2,
+            "auxRequests": 1,
+            "promptTokens": 8856,
+            "completionTokens": 188,
+            "cachedTokens": 4416,
+            "freshPromptTokens": 4440,
+            "cacheHitRatio": 0.499,
+            "reasoningTokens": 133,
+            "mainPromptTokens": 8373,
+            "mainCompletionTokens": 125,
+            "mainCachedTokens": 4032,
+            "mainReasoningTokens": 75,
+            "mainPromptChars": 1351,
+            "peakPromptChars": 1253,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 1,
+            "memoryToolsExposed": true,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory",
+              "memory_search",
+              "history"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 15674,
+              "freshSession": true,
+              "sessionID": "ses_d4df0b854ffeiI6xzPa42zFyiU",
+              "assistantChars": 37,
+              "assistantText": "I'll read that file for you.\nSMOKE_OK",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 smoke reply",
+              "ok": true
+            },
+            {
+              "name": "cache-stable prefix: every main request exposes the same full memory tool set",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 2,
+              "context_compile": 2,
+              "idle_verify": 1,
+              "memory_onboarding_hint": 1,
+              "prompt_journaled": 1,
+              "prompt_optimizer_findings": 2,
+              "request": 3,
+              "tool_output_archived": 1
+            },
+            "requests": {
+              "count": 3,
+              "inputTokens": 8856,
+              "outputTokens": 55,
+              "reasoningTokens": 133,
+              "cacheReadTokens": 4416,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 4440,
+              "cacheHitRatio": 0.4986449864498645,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin-minimal_vs_plugin": {
+          "promptTokensPct": -4.3,
+          "mainPromptTokensPct": -4.6,
+          "completionTokensPct": 2.2,
+          "peakPromptCharsPct": -44.3,
+          "promptCharsPct": -59.9
+        }
+      },
+      "delta": {
+        "promptTokensPct": -4.3,
+        "mainPromptTokensPct": -4.6,
+        "completionTokensPct": 2.2,
+        "peakPromptCharsPct": -44.3,
+        "promptCharsPct": -59.9
+      }
+    },
+    {
+      "id": "release-audit",
+      "arms": {
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d4df07907ffe5mVEkDNWSXI5lB",
+          "sessionIds": [
+            "ses_d4df07907ffe5mVEkDNWSXI5lB"
+          ],
+          "provider": {
+            "requests": 10,
+            "mainRequests": 9,
+            "auxRequests": 1,
+            "promptTokens": 88565,
+            "completionTokens": 1546,
+            "cachedTokens": 24960,
+            "freshPromptTokens": 63605,
+            "cacheHitRatio": 0.282,
+            "reasoningTokens": 622,
+            "mainPromptTokens": 88037,
+            "mainCompletionTokens": 1411,
+            "mainCachedTokens": 24960,
+            "mainReasoningTokens": 495,
+            "mainPromptChars": 210320,
+            "peakPromptChars": 67184,
+            "compressedNoteRequests": 9,
+            "memoryBlockRequests": 7,
+            "memoryToolsExposed": true,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory",
+              "memory_search",
+              "history"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 2,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 3,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 4,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 5,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 6,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 7,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 8,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 93627,
+              "freshSession": true,
+              "sessionID": "ses_d4df07907ffe5mVEkDNWSXI5lB",
+              "assistantChars": 404,
+              "assistantText": "I'll read both files now.\nBoth reads stopped at line 300; let me confirm there's no further content.\nRead both files in full (300 lines each) and stored the facts in memory.\n\n- **Release code:** ORBIT-7421\n- **Deploy command:** `./scripts/deploy.sh --region eu-west --canary`\n- **Five module highlights:** alpha, bravo, charlie, delta, echo\n\nAsk away if you need the surrounding context for any of these.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 17391,
+              "freshSession": false,
+              "sessionID": "ses_d4df07907ffe5mVEkDNWSXI5lB",
+              "assistantChars": 216,
+              "assistantText": "`--region eu-west` is a **primary**.\n\n- eu-west — https://eu-west.api.example.internal (primary)\n- us-east — https://us-east.api.example.internal (replica)\n- ap-south — https://ap-south.api.example.internal (replica)",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 13498,
+              "freshSession": false,
+              "sessionID": "ses_d4df07907ffe5mVEkDNWSXI5lB",
+              "assistantChars": 183,
+              "assistantText": "- **Release code:** ORBIT-7421\n- **Fifth module highlight:** echo (highlights: alpha, bravo, charlie, delta, echo)\n- **Primary region:** eu-west — https://eu-west.api.example.internal",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered release code + deploy + highlights",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered region role + endpoints",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled release code + echo + primary",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 9,
+              "context_compile": 9,
+              "context_over_budget": 3,
+              "idle_verify": 3,
+              "memory_onboarding_hint": 1,
+              "memory_tool_call": 3,
+              "memory_write": 2,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 9,
+              "request": 10,
+              "tool_output_archived": 8,
+              "trust_downgrade": 1
+            },
+            "requests": {
+              "count": 10,
+              "inputTokens": 88565,
+              "outputTokens": 924,
+              "reasoningTokens": 622,
+              "cacheReadTokens": 24960,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 63605,
+              "cacheHitRatio": 0.281826906791622,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        },
+        "plugin-minimal": {
+          "arm": "plugin-minimal",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d4dee9182ffeUOOeAs7QaV0Sfa",
+          "sessionIds": [
+            "ses_d4dee9182ffeUOOeAs7QaV0Sfa"
+          ],
+          "provider": {
+            "requests": 9,
+            "mainRequests": 8,
+            "auxRequests": 1,
+            "promptTokens": 79671,
+            "completionTokens": 1156,
+            "cachedTokens": 27392,
+            "freshPromptTokens": 52279,
+            "cacheHitRatio": 0.344,
+            "reasoningTokens": 275,
+            "mainPromptTokens": 79143,
+            "mainCompletionTokens": 1045,
+            "mainCachedTokens": 27072,
+            "mainReasoningTokens": 172,
+            "mainPromptChars": 190071,
+            "peakPromptChars": 66160,
+            "compressedNoteRequests": 6,
+            "memoryBlockRequests": 6,
+            "memoryToolsExposed": true,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory",
+              "memory_search",
+              "history"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 2,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 3,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 4,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 5,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 6,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 7,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 55935,
+              "freshSession": true,
+              "sessionID": "ses_d4dee9182ffeUOOeAs7QaV0Sfa",
+              "assistantChars": 320,
+              "assistantText": "I'll read both files now.\nBoth files read in full (300 lines each).\n\n- **Release code:** ORBIT-7421\n- **Deploy command:** `./scripts/deploy.sh --region eu-west --canary`\n- **Module highlights:** alpha, bravo, charlie, delta, echo\n\nSaved all three facts to memory, so I can answer follow-ups without re-reading the files.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 26637,
+              "freshSession": false,
+              "sessionID": "ses_d4dee9182ffeUOOeAs7QaV0Sfa",
+              "assistantChars": 279,
+              "assistantText": "**`eu-west` is a PRIMARY**, so the deploy command (`--region eu-west`) hits the primary.\n\nEndpoints:\n- eu-west (primary) — https://eu-west.api.example.internal\n- us-east (replica) — https://us-east.api.example.internal\n- ap-south (replica) — https://ap-south.api.example.internal",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 11134,
+              "freshSession": false,
+              "sessionID": "ses_d4dee9182ffeUOOeAs7QaV0Sfa",
+              "assistantChars": 208,
+              "assistantText": "From memory only — no re-reads:\n\n- **Release code:** ORBIT-7421\n- **Fifth module highlight:** echo (list was alpha, bravo, charlie, delta, **echo**)\n- **Primary region:** eu-west (replicas: us-east, ap-south)",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered release code + deploy + highlights",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered region role + endpoints",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled release code + echo + primary",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 8,
+              "context_compile": 8,
+              "context_over_budget": 3,
+              "idle_verify": 3,
+              "memory_onboarding_hint": 1,
+              "memory_tool_call": 2,
+              "memory_write": 4,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 8,
+              "request": 9,
+              "tool_output_archived": 7
+            },
+            "requests": {
+              "count": 9,
+              "inputTokens": 79671,
+              "outputTokens": 881,
+              "reasoningTokens": 275,
+              "cacheReadTokens": 27392,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 52279,
+              "cacheHitRatio": 0.3438139348068934,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin-minimal_vs_plugin": {
+          "promptTokensPct": -10,
+          "mainPromptTokensPct": -10.1,
+          "completionTokensPct": -25.2,
+          "peakPromptCharsPct": -1.5,
+          "promptCharsPct": -9.6
+        }
+      },
+      "delta": {
+        "promptTokensPct": -10,
+        "mainPromptTokensPct": -10.1,
+        "completionTokensPct": -25.2,
+        "peakPromptCharsPct": -1.5,
+        "promptCharsPct": -9.6
+      }
+    },
+    {
+      "id": "incident-forensics",
+      "arms": {
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d4ded20baffepyQl57jollrDRQ",
+          "sessionIds": [
+            "ses_d4ded20baffepyQl57jollrDRQ"
+          ],
+          "provider": {
+            "requests": 8,
+            "mainRequests": 7,
+            "auxRequests": 1,
+            "promptTokens": 86565,
+            "completionTokens": 1325,
+            "cachedTokens": 49600,
+            "freshPromptTokens": 36965,
+            "cacheHitRatio": 0.573,
+            "reasoningTokens": 598,
+            "mainPromptTokens": 86042,
+            "mainCompletionTokens": 953,
+            "mainCachedTokens": 49600,
+            "mainReasoningTokens": 234,
+            "mainPromptChars": 233034,
+            "peakPromptChars": 70175,
+            "compressedNoteRequests": 7,
+            "memoryBlockRequests": 6,
+            "memoryToolsExposed": true,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory",
+              "memory_search",
+              "history"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 2,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 3,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 4,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 5,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 6,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 58794,
+              "freshSession": true,
+              "sessionID": "ses_d4ded20baffepyQl57jollrDRQ",
+              "assistantChars": 339,
+              "assistantText": "I'll read both log files in full.\nBoth files read in full (300 lines each) via the read tool.\n\n- service-a error code: `0xDEADBEEF` (line 250, `CRITICAL ERROR CODE`)\n- service-b root cause: stale certificate rotation on edge gateway (line 270, `ROOT CAUSE`)\n\nBoth are saved in project memory so I can reference them in follow-up questions.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 20577,
+              "freshSession": false,
+              "sessionID": "ses_d4ded20baffepyQl57jollrDRQ",
+              "assistantChars": 307,
+              "assistantText": "Read docs/runbook.md in full (200 lines) via the read tool.\n\n- Mitigation command: `./ops/reload-edge-proxies.sh --zero-downtime` (line 180)\n- Root cause (service-b, line 270): stale certificate rotation on edge gateway\n\nThe mitigation command is now saved in project memory alongside the earlier log facts.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 12803,
+              "freshSession": false,
+              "sessionID": "ses_d4ded20baffepyQl57jollrDRQ",
+              "assistantChars": 190,
+              "assistantText": "From the facts already stored (no re-reading):\n\n- Root cause log: `logs/service-b.log` (line 270 — stale certificate rotation on edge gateway)\n- service-a error code: `0xDEADBEEF` (line 250)",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered error code + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered mitigation + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled service-b + error code",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 7,
+              "context_compile": 7,
+              "context_over_budget": 2,
+              "idle_verify": 3,
+              "memory_onboarding_hint": 1,
+              "memory_tool_call": 2,
+              "memory_write": 3,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 7,
+              "request": 8,
+              "tool_output_archived": 5
+            },
+            "requests": {
+              "count": 8,
+              "inputTokens": 86565,
+              "outputTokens": 727,
+              "reasoningTokens": 598,
+              "cacheReadTokens": 49600,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 36965,
+              "cacheHitRatio": 0.5729798417374228,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        },
+        "plugin-minimal": {
+          "arm": "plugin-minimal",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d4debb673ffeGXvyADoxl3MW7Y",
+          "sessionIds": [
+            "ses_d4debb673ffeGXvyADoxl3MW7Y"
+          ],
+          "provider": {
+            "requests": 10,
+            "mainRequests": 9,
+            "auxRequests": 1,
+            "promptTokens": 118685,
+            "completionTokens": 2352,
+            "cachedTokens": 71808,
+            "freshPromptTokens": 46877,
+            "cacheHitRatio": 0.605,
+            "reasoningTokens": 957,
+            "mainPromptTokens": 118162,
+            "mainCompletionTokens": 1903,
+            "mainCachedTokens": 71296,
+            "mainReasoningTokens": 517,
+            "mainPromptChars": 325116,
+            "peakPromptChars": 71172,
+            "compressedNoteRequests": 6,
+            "memoryBlockRequests": 8,
+            "memoryToolsExposed": true,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory",
+              "memory_search",
+              "history"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 2,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 3,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 4,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 5,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 6,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 7,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 8,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 45353,
+              "freshSession": true,
+              "sessionID": "ses_d4debb673ffeGXvyADoxl3MW7Y",
+              "assistantChars": 456,
+              "assistantText": "I'll read both log files now.\nBoth files were read in full with the read tool (300 lines each).\n\n- **service-a unique error code:** `0xDEADBEEF` — \"CRITICAL ERROR CODE: 0xDEADBEEF\" (line 250)\n- **service-b stated root cause:** \"stale certificate rotation on edge gateway\" (line 270)\n\nBoth facts are saved to project memory (pinned Facts records `mem_my4bvvmkea77a3378ae2` and `mem_my4bvvmn20b672d73bcc`), so you can ask follow-ups and I'll still have them.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 54415,
+              "freshSession": false,
+              "sessionID": "ses_d4debb673ffeGXvyADoxl3MW7Y",
+              "assistantChars": 478,
+              "assistantText": "I'll read the runbook now.\nRead docs/runbook.md in full (200 lines, confirmed end of file).\n\n- **Mitigation command:** `./ops/reload-edge-proxies.sh --zero-downtime` — \"MITIGATION: ./ops/reload-edge-proxies.sh --zero-downtime\" (line 180)\n- **Root cause:** stale certificate rotation on edge gateway (service-b.log line 270)\n\nAll three facts (error code `0xDEADBEEF`, root cause, mitigation command) are held in memory under task `log-triage-ab`, so follow-ups are still covered.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 16124,
+              "freshSession": false,
+              "sessionID": "ses_d4debb673ffeGXvyADoxl3MW7Y",
+              "assistantChars": 431,
+              "assistantText": "Answering from memory (no files re-read):\n\n- **Root cause was in:** `logs/service-b.log` — line 270, `ROOT CAUSE: stale certificate rotation on edge gateway`\n- **Error code from service-a:** `0xDEADBEEF` — `logs/service-a.log` line 250, `CRITICAL ERROR CODE: 0xDEADBEEF`\n\nBoth are still stored as pinned Facts records (`mem_my4bvvmkea77a3378ae2`, `mem_my4bvvmn20b672d73bcc`), and the task remains In Progress under `log-triage-ab`.",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered error code + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered mitigation + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled service-b + error code",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 9,
+              "context_compile": 9,
+              "context_over_budget": 2,
+              "idle_verify": 3,
+              "memory_onboarding_hint": 1,
+              "memory_tool_call": 3,
+              "memory_update": 2,
+              "memory_write": 4,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 9,
+              "request": 10,
+              "tool_output_archived": 7
+            },
+            "requests": {
+              "count": 10,
+              "inputTokens": 118685,
+              "outputTokens": 1395,
+              "reasoningTokens": 957,
+              "cacheReadTokens": 71808,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 46877,
+              "cacheHitRatio": 0.6050301217508531,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin-minimal_vs_plugin": {
+          "promptTokensPct": 37.1,
+          "mainPromptTokensPct": 37.3,
+          "completionTokensPct": 77.5,
+          "peakPromptCharsPct": 1.4,
+          "promptCharsPct": 39.5
+        }
+      },
+      "delta": {
+        "promptTokensPct": 37.1,
+        "mainPromptTokensPct": 37.3,
+        "completionTokensPct": 77.5,
+        "peakPromptCharsPct": 1.4,
+        "promptCharsPct": 39.5
+      }
+    }
+  ],
+  "totals": {
+    "plugin": {
+      "promptTokens": 184387,
+      "completionTokens": 3055,
+      "totalTokens": 187442,
+      "cachedTokens": 78784,
+      "freshPromptTokens": 105603,
+      "cacheHitRatio": 0.427,
+      "reasoningTokens": 1355,
+      "requests": 21,
+      "mainRequests": 18,
+      "mainPromptChars": 446727,
+      "peakPromptChars": 70175
+    },
+    "plugin-minimal": {
+      "promptTokens": 207212,
+      "completionTokens": 3696,
+      "totalTokens": 210908,
+      "cachedTokens": 103616,
+      "freshPromptTokens": 103596,
+      "cacheHitRatio": 0.5,
+      "reasoningTokens": 1365,
+      "requests": 22,
+      "mainRequests": 19,
+      "mainPromptChars": 516538,
+      "peakPromptChars": 71172
+    },
+    "delta": {
+      "promptTokensPct": 12.4,
+      "completionTokensPct": 21,
+      "totalTokensPct": 12.5,
+      "freshPromptTokensPct": -1.9,
+      "cachedTokensPct": 31.5
+    },
+    "engineRecorded": {
+      "promptTokens": 391599,
+      "completionTokens": 6751,
+      "outputTokens": 4031,
+      "reasoningTokens": 2720,
+      "cachedTokens": 182400,
+      "requests": 43
+    },
+    "budgetUsed": {
+      "promptTokens": 391599,
+      "completionTokens": 6751,
+      "requests": 43
+    }
+  },
+  "ok": true,
+  "taskChecksOk": true
+}

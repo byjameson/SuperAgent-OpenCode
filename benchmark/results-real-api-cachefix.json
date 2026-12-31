@@ -1,0 +1,697 @@
+{
+  "generatedAt": "2026-12-26T10:36:24.431Z",
+  "provider": "openscale",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "profile": "cache-stable",
+  "settings": {
+    "keepRecentMessages": 4,
+    "toolOutputRecentWindow": 1,
+    "compressedToolPreviewChars": 200,
+    "cacheStableBatchMessages": 4,
+    "autoRetrieveLimit": 8,
+    "taskSelection": "focused",
+    "configPreset": null,
+    "arms": "per-task",
+    "pluginAllUsesTaskSelection": "all",
+    "focusedFallbackRecords": 5,
+    "defaultTokens": 8000,
+    "preserveStablePrefix": true,
+    "compactionAuto": false,
+    "pricing": "not configured (no cost computed; token counts only)"
+  },
+  "caps": {
+    "maxPromptTokens": 1500000,
+    "maxCompletionTokens": 60000,
+    "maxRequests": 60
+  },
+  "auth": {
+    "source": "opencode auth export (integration=openscale)"
+  },
+  "tasks": [
+    {
+      "id": "release-audit",
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "ok": true,
+          "taskSelection": "n/a",
+          "sessionID": "ses_d4e13a5dfffeZ5s9gIrB3n5spj",
+          "sessionIds": [
+            "ses_d4e13a5dfffeZ5s9gIrB3n5spj"
+          ],
+          "provider": {
+            "requests": 6,
+            "mainRequests": 5,
+            "auxRequests": 1,
+            "promptTokens": 90691,
+            "completionTokens": 654,
+            "cachedTokens": 69952,
+            "freshPromptTokens": 20739,
+            "cacheHitRatio": 0.771,
+            "reasoningTokens": 401,
+            "mainPromptTokens": 90163,
+            "mainCompletionTokens": 478,
+            "mainCachedTokens": 69952,
+            "mainReasoningTokens": 231,
+            "mainPromptChars": 301341,
+            "peakPromptChars": 74720,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "memoryCoreExposed": false,
+            "coldStartMemoryTools": [],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": []
+              },
+              {
+                "n": 1,
+                "tools": []
+              },
+              {
+                "n": 2,
+                "tools": []
+              },
+              {
+                "n": 3,
+                "tools": []
+              },
+              {
+                "n": 4,
+                "tools": []
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 77800,
+              "freshSession": true,
+              "sessionID": "ses_d4e13a5dfffeZ5s9gIrB3n5spj",
+              "assistantChars": 153,
+              "assistantText": "Release code: **ORBIT-7421**.\nDeploy command: `./scripts/deploy.sh --region eu-west --canary`.\nModule highlights: **alpha, bravo, charlie, delta, echo**.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 28230,
+              "freshSession": false,
+              "sessionID": "ses_d4e13a5dfffeZ5s9gIrB3n5spj",
+              "assistantChars": 218,
+              "assistantText": "`eu-west` (from the deploy command) is a **primary**. Endpoints: `eu-west` → https://eu-west.api.example.internal · `us-east` → https://us-east.api.example.internal · `ap-south` → https://ap-south.api.example.internal.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 10092,
+              "freshSession": false,
+              "sessionID": "ses_d4e13a5dfffeZ5s9gIrB3n5spj",
+              "assistantChars": 92,
+              "assistantText": "Release code: **ORBIT-7421**. Fifth module highlight: **echo**. Primary region: **eu-west**.",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered release code + deploy + highlights",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered region role + endpoints",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled release code + echo + primary",
+              "ok": true
+            }
+          ],
+          "engine": null
+        },
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d4e11de31ffevQhztDy4nsQ0zw",
+          "sessionIds": [
+            "ses_d4e11de31ffevQhztDy4nsQ0zw"
+          ],
+          "provider": {
+            "requests": 9,
+            "mainRequests": 8,
+            "auxRequests": 1,
+            "promptTokens": 80805,
+            "completionTokens": 1445,
+            "cachedTokens": 33792,
+            "freshPromptTokens": 47013,
+            "cacheHitRatio": 0.418,
+            "reasoningTokens": 446,
+            "mainPromptTokens": 80277,
+            "mainCompletionTokens": 1301,
+            "mainCachedTokens": 33280,
+            "mainReasoningTokens": 308,
+            "mainPromptChars": 195963,
+            "peakPromptChars": 67184,
+            "compressedNoteRequests": 8,
+            "memoryBlockRequests": 6,
+            "memoryToolsExposed": true,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory",
+              "memory_search",
+              "history"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 2,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 3,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 4,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 5,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 6,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 7,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 66095,
+              "freshSession": true,
+              "sessionID": "ses_d4e11de31ffevQhztDy4nsQ0zw",
+              "assistantChars": 475,
+              "assistantText": "I'll read both files now.\nBoth files were truncated at line 300 — let me read the remainder to be sure I have them in full.\nRelease code: **ORBIT-7421** (docs/release-notes.md, line 240)\nDeploy command: `./scripts/deploy.sh --region eu-west --canary` (docs/release-notes.md, line 242)\nModule highlights: **alpha, bravo, charlie, delta, echo** (data/module-changelog.log, line 270)\n\nBoth files were 300 lines total (read in full: lines 1–300); facts are stored for follow-ups.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 87442,
+              "freshSession": false,
+              "sessionID": "ses_d4e11de31ffevQhztDy4nsQ0zw",
+              "assistantChars": 402,
+              "assistantText": "The deploy command targets `eu-west` (from `--region eu-west`), which is a **primary**.\n\n| Region | Role | Endpoint |\n|---|---|---|\n| eu-west | primary | https://eu-west.api.example.internal |\n| us-east | replica | https://us-east.api.example.internal |\n| ap-south | replica | https://ap-south.api.example.internal |\n\nSo the canary deploys to the primary, not a replica. Saved to memory for follow-ups.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 20750,
+              "freshSession": false,
+              "sessionID": "ses_d4e11de31ffevQhztDy4nsQ0zw",
+              "assistantChars": 246,
+              "assistantText": "From stored memory (no files re-read):\n\n- **Release code:** ORBIT-7421\n- **Fifth module highlight:** echo (list: alpha, bravo, charlie, delta, **echo**)\n- **Primary region:** eu-west (https://eu-west.api.example.internal) — also the deploy target",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered release code + deploy + highlights",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered region role + endpoints",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled release code + echo + primary",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 8,
+              "context_compile": 8,
+              "context_over_budget": 3,
+              "idle_verify": 3,
+              "memory_onboarding_hint": 1,
+              "memory_tool_call": 2,
+              "memory_update": 1,
+              "memory_write": 1,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 8,
+              "request": 9,
+              "tool_output_archived": 7
+            },
+            "requests": {
+              "count": 9,
+              "inputTokens": 80805,
+              "outputTokens": 999,
+              "reasoningTokens": 446,
+              "cacheReadTokens": 33792,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 47013,
+              "cacheHitRatio": 0.4181919435678485,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin_vs_baseline": {
+          "promptTokensPct": -10.9,
+          "mainPromptTokensPct": -11,
+          "completionTokensPct": 120.9,
+          "peakPromptCharsPct": -10.1,
+          "promptCharsPct": -35
+        }
+      },
+      "delta": {
+        "promptTokensPct": -10.9,
+        "mainPromptTokensPct": -11,
+        "completionTokensPct": 120.9,
+        "peakPromptCharsPct": -10.1,
+        "promptCharsPct": -35
+      }
+    },
+    {
+      "id": "incident-forensics",
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "ok": true,
+          "taskSelection": "n/a",
+          "sessionID": "ses_d4e0f31b5ffe3gItgA2rKUzAD0",
+          "sessionIds": [
+            "ses_d4e0f31b5ffe3gItgA2rKUzAD0"
+          ],
+          "provider": {
+            "requests": 8,
+            "mainRequests": 7,
+            "auxRequests": 1,
+            "promptTokens": 184129,
+            "completionTokens": 1019,
+            "cachedTokens": 149440,
+            "freshPromptTokens": 34689,
+            "cacheHitRatio": 0.812,
+            "reasoningTokens": 606,
+            "mainPromptTokens": 183606,
+            "mainCompletionTokens": 861,
+            "mainCachedTokens": 149440,
+            "mainReasoningTokens": 455,
+            "mainPromptChars": 648689,
+            "peakPromptChars": 129094,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "memoryCoreExposed": false,
+            "coldStartMemoryTools": [],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": []
+              },
+              {
+                "n": 1,
+                "tools": []
+              },
+              {
+                "n": 2,
+                "tools": []
+              },
+              {
+                "n": 3,
+                "tools": []
+              },
+              {
+                "n": 4,
+                "tools": []
+              },
+              {
+                "n": 5,
+                "tools": []
+              },
+              {
+                "n": 6,
+                "tools": []
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 76279,
+              "freshSession": true,
+              "sessionID": "ses_d4e0f31b5ffe3gItgA2rKUzAD0",
+              "assistantChars": 103,
+              "assistantText": "- service-a error code: `0xDEADBEEF`\n- service-b root cause: stale certificate rotation on edge gateway",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 29684,
+              "freshSession": false,
+              "sessionID": "ses_d4e0f31b5ffe3gItgA2rKUzAD0",
+              "assistantChars": 125,
+              "assistantText": "- Mitigation command: `./ops/reload-edge-proxies.sh --zero-downtime`\n- Root cause: stale certificate rotation on edge gateway",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 10672,
+              "freshSession": false,
+              "sessionID": "ses_d4e0f31b5ffe3gItgA2rKUzAD0",
+              "assistantChars": 80,
+              "assistantText": "service-b.log contained the root cause; service-a's error code was `0xDEADBEEF`.",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered error code + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered mitigation + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled service-b + error code",
+              "ok": true
+            }
+          ],
+          "engine": null
+        },
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d4e0d68b3ffeEq3gj25dUHMoQJ",
+          "sessionIds": [
+            "ses_d4e0d68b3ffeEq3gj25dUHMoQJ"
+          ],
+          "provider": {
+            "requests": 8,
+            "mainRequests": 7,
+            "auxRequests": 1,
+            "promptTokens": 89026,
+            "completionTokens": 1337,
+            "cachedTokens": 53696,
+            "freshPromptTokens": 35330,
+            "cacheHitRatio": 0.603,
+            "reasoningTokens": 441,
+            "mainPromptTokens": 88503,
+            "mainCompletionTokens": 1130,
+            "mainCachedTokens": 53184,
+            "mainReasoningTokens": 242,
+            "mainPromptChars": 242434,
+            "peakPromptChars": 71463,
+            "compressedNoteRequests": 7,
+            "memoryBlockRequests": 6,
+            "memoryToolsExposed": true,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory",
+              "memory_search",
+              "history"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 2,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 3,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 4,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 5,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 6,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 61802,
+              "freshSession": true,
+              "sessionID": "ses_d4e0d68b3ffeEq3gj25dUHMoQJ",
+              "assistantChars": 254,
+              "assistantText": "- service-a unique error code: **0xDEADBEEF** (log line 250, the only CRITICAL ERROR CODE entry)\n- service-b stated root cause: **stale certificate rotation on edge gateway** (log line 270)\n\nBoth facts are saved in project memory for follow-up questions.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 27494,
+              "freshSession": false,
+              "sessionID": "ses_d4e0d68b3ffeEq3gj25dUHMoQJ",
+              "assistantChars": 173,
+              "assistantText": "- Mitigation command (docs/runbook.md line 180): `./ops/reload-edge-proxies.sh --zero-downtime`\n- Root cause (logs/service-b.log): stale certificate rotation on edge gateway",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 22467,
+              "freshSession": false,
+              "sessionID": "ses_d4e0d68b3ffeEq3gj25dUHMoQJ",
+              "assistantChars": 160,
+              "assistantText": "- Root cause came from `logs/service-b.log` (line 270): stale certificate rotation on edge gateway\n- Error code from `logs/service-a.log` (line 250): 0xDEADBEEF",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered error code + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered mitigation + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled service-b + error code",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 7,
+              "context_compile": 7,
+              "context_over_budget": 2,
+              "idle_verify": 3,
+              "memory_onboarding_hint": 1,
+              "memory_tool_call": 2,
+              "memory_write": 5,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 7,
+              "request": 8,
+              "tool_output_archived": 5
+            },
+            "requests": {
+              "count": 8,
+              "inputTokens": 89026,
+              "outputTokens": 896,
+              "reasoningTokens": 441,
+              "cacheReadTokens": 53696,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 35330,
+              "cacheHitRatio": 0.6031496416777121,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin_vs_baseline": {
+          "promptTokensPct": -51.7,
+          "mainPromptTokensPct": -51.8,
+          "completionTokensPct": 31.2,
+          "peakPromptCharsPct": -44.6,
+          "promptCharsPct": -62.6
+        }
+      },
+      "delta": {
+        "promptTokensPct": -51.7,
+        "mainPromptTokensPct": -51.8,
+        "completionTokensPct": 31.2,
+        "peakPromptCharsPct": -44.6,
+        "promptCharsPct": -62.6
+      }
+    }
+  ],
+  "totals": {
+    "baseline": {
+      "promptTokens": 274820,
+      "completionTokens": 1673,
+      "totalTokens": 276493,
+      "cachedTokens": 219392,
+      "freshPromptTokens": 55428,
+      "cacheHitRatio": 0.798,
+      "reasoningTokens": 1007,
+      "requests": 14,
+      "mainRequests": 12,
+      "mainPromptChars": 950030,
+      "peakPromptChars": 129094
+    },
+    "plugin": {
+      "promptTokens": 169831,
+      "completionTokens": 2782,
+      "totalTokens": 172613,
+      "cachedTokens": 87488,
+      "freshPromptTokens": 82343,
+      "cacheHitRatio": 0.515,
+      "reasoningTokens": 887,
+      "requests": 17,
+      "mainRequests": 15,
+      "mainPromptChars": 438397,
+      "peakPromptChars": 71463
+    },
+    "delta": {
+      "promptTokensPct": -38.2,
+      "completionTokensPct": 66.3,
+      "totalTokensPct": -37.6,
+      "freshPromptTokensPct": 48.6,
+      "cachedTokensPct": -60.1
+    },
+    "engineRecorded": {
+      "promptTokens": 169831,
+      "completionTokens": 2782,
+      "outputTokens": 1895,
+      "reasoningTokens": 887,
+      "cachedTokens": 87488,
+      "requests": 17
+    },
+    "budgetUsed": {
+      "promptTokens": 444651,
+      "completionTokens": 4455,
+      "requests": 31
+    }
+  },
+  "ok": true,
+  "taskChecksOk": true
+}

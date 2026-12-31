@@ -1,0 +1,40 @@
+/**
+ * Core domain types. This file must never import anything from OpenCode or any
+ * other harness. The memory core is deterministic infrastructure only; all
+ * semantic decisions are made by the main LLM through memory tools.
+ */
+export const KNOWN_CATEGORIES = [
+    "Goals",
+    "Subgoals",
+    "User Instructions",
+    "Hard Constraints",
+    "Forbidden Actions",
+    "TODO",
+    "In Progress",
+    "Completed Tasks",
+    "Next Steps",
+    "Pending Requests",
+    "Technical Decisions",
+    "Architecture",
+    "Bugs",
+    "Resolved Bugs",
+    "Failed Attempts",
+    "Successful Attempts",
+    "Blockers",
+    "Dependencies",
+    "File References",
+    "Code References",
+    "Test Results",
+    "Environment Information",
+    "Configuration",
+    "User Preferences",
+    "Known Facts",
+    "Hypotheses",
+    "Open Questions",
+    "Warnings",
+    "Lessons Learned",
+    "Superseded Information",
+    "Verification Requirements",
+    "Memory Inconsistencies",
+    "Memory Repairs",
+];

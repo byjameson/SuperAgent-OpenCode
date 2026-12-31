@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2026-12-23T21:07:20.007Z",
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v24.11.0",
+  "workers": 4,
+  "writesPerWorker": 100,
+  "elapsedMs": 2734,
+  "workerTimesMs": [
+    2380,
+    2646,
+    2386,
+    2358
+  ],
+  "transactionsApprox": 616,
+  "verify": {
+    "archivedMessages": 400,
+    "memories": 80,
+    "metricEvents": 216,
+    "integrity": "ok",
+    "expectedArchivedMessages": 400,
+    "expectedMemories": 80
+  },
+  "errors": [],
+  "ok": true
+}

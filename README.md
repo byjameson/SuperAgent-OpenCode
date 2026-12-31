@@ -1,0 +1,207 @@
+# SuperAgent
+
+**A 2027 gift to humanity by Gökhan Çava.**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
+[![OpenCode](https://img.shields.io/badge/OpenCode-2.5.1%20%7C%202.6.7%20%7C%202.7.0-blue.svg)](docs/INSTALL.md)
+
+Local-first memory, lossless archive, and cache-stable context compilation for coding agents. This repository is the **OpenCode plugin** (plus the shared core and experimental Codex adapter); the standalone **DeepSeek Harness plugin** is published at [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH).
+
+**No second LLM. No embeddings. No network calls. No telemetry. Zero runtime dependencies.** The main agent decides what is worth remembering; SuperAgent archives everything losslessly and keeps the outgoing request small, bounded, and cache-friendly.
+
+## Why this exists
+
+Coding agents burn most of their context on old tool outputs, repeated file reads, and stale conversation. Native compaction replaces history with a summary and calls the model again. SuperAgent takes a different route:
+
+- **Archive instead of lose.** Old messages and tool outputs are stored losslessly in local SQLite (FTS5). The model sees short archive notes and can recover exact text on demand via `history`.
+- **Structured memory, curated by the main agent.** Facts, decisions, constraints, tasks, and failed attempts are stored with scope, trust/provenance, versions, pinning, and supersede/invalidate/archive operations. Retrieval is deterministic keyword/file matching - no embeddings.
+- **Cache-stable context compilation.** Stable system prompt handling, fixed-order tools, monotonic compression/drop boundaries, and the memory block sent as a trailing message keep the provider prompt-cache prefix warm.
+- **Deterministic compaction replacement.** When OpenCode asks to compact, the plugin reconstructs a structured summary from memory, recent prompts, archive notes, and open issues - **zero summary LLM calls**.
+- **Harness-agnostic core.** OpenCode is the primary target; Codex (MCP + lifecycle hooks) and DeepSeek Harness (Cordis plugin) adapters live separately.
+
+```text
+OpenCode request
+      │
+      ▼
+journal + lossless archive (SQLite/FTS5)
+      │
+      ▼
+context compiler ── budget + archive notes + drops
+      │
+      ▼
+memory block (trailing message) + fixed-order tools + stable prefix
+      │
+      ▼
+provider (prompt cache friendly, fewer fresh tokens)
+```
+
+## Quick start
+
+### OpenCode 2.x (clone + local plugin directory)
+
+```sh
+git clone https://github.com/byjameson/SuperAgent
+```
+
+Then point `opencode.jsonc` at the cloned directory (absolute path; Windows paths work too):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/SuperAgent"]
+}
+```
+
+Or install the package (when available from npm as `superagent-opencode`, or with a CLI build that supports Git package installs):
+
+```sh
+opencode plugin add github:byjameson/SuperAgent
+# or, after npm publish:
+opencode plugin add superagent-opencode
+```
+
+The package exports its OpenCode server part at `./server`, and `npm run e2e:opencode-package` verifies the package-directory loading path. Restart OpenCode after installing. Data lives in `~/.superagent/engine` by default (`SUPERAGENT_DIR` or `ADAPTIVE_MEMORY_DIR` overrides it; an existing legacy `~/.adaptive-memory/engine` directory is reused automatically).
+
+### From source (works without a build step for OpenCode)
+
+Create a project-local bridge at `.opencode/plugins/superagent/index.ts`:
+
+```ts
+export { default } from "<ABSOLUTE-PATH-TO>/SuperAgent/src/adapters/opencode/index.ts";
+```
+
+Start OpenCode in that project. For a global install, place the same bridge in `~/.config/opencode/plugins/superagent/index.ts` (on Windows `C:\Users\<you>\.config\opencode\plugins\...`). Full instructions, configuration, and uninstall steps: [`docs/INSTALL.md`](docs/INSTALL.md).
+
+### DeepSeek Harness plugin
+
+The standalone DSH plugin lives in its own repository: [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH). It exposes the same `memory`, `memory_search`, and `history` tools as a Cordis plugin (`superagent-dsh`) and injects the project memory block through `systemPrompt.context`.
+
+### Codex adapter (experimental)
+
+Codex support is generated from this repository after `npm run build`:
+
+```sh
+npm run codex:plugin -- --out <dir> --data-dir <dataDir>
+codex plugin marketplace add <dir>
+codex plugin add superagent@adaptive-local
+```
+
+See [`docs/INSTALL.md`](docs/INSTALL.md) for details. The Codex adapter has partial parity (no request-rewriting or compaction replacement outside OpenCode).
+
+### Verify and inspect
+
+```sh
+npm test             # 89 unit/integration tests
+npm run typecheck
+npm run build
+npm run cli -- stats --data-dir "$HOME/.superagent/engine"
+npm run cli -- memories --project <id>
+npm run cli -- history "query"
+```
+
+The E2E suites run the real OpenCode CLI against a local mock provider (no API key, no cost):
+
+```sh
+npm run e2e:opencode              # project-local bridge
+npm run e2e:opencode-package      # package.json ./server exports path
+npm run e2e:opencode-global       # global XDG plugin path
+npm run e2e:first-turn
+npm run e2e:revert-fork
+npm run e2e:late-attach
+npm run e2e:late-attach-full
+npm run e2e:compaction
+```
+
+Set `OPENCODE_BIN` to test a specific OpenCode executable.
+
+## Configuration highlights
+
+Configuration lives in `<dataDir>/config.json` (start from [`examples/config.json`](examples/config.json)), environment variables, or inline plugin options. Key knobs:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `promptOptimizer.mode` | `"audit"` | **Preserves the host system prompt** (OpenCode instructions, AGENTS.md, skills, agent personas) and only reports findings. Set `"plugin"` to opt into the compact, deterministic plugin-owned prompt for maximum prompt-cache/token savings; `"minimal"` strips all system text; `"safe"`/`"custom"` remove only explicitly blocklisted sources/lines. |
+| `cacheOptimizer.preserveStablePrefix` | `true` | Cache-stable compression (quantized batches, monotonic drops). `false` = eager token-saving mode. |
+| `budgets.stickyTier` | `true` | Picks one budget tier per session and keeps it, so the compress/drop set of old messages does not flip request-to-request and break the prefix cache. |
+| `memoryInjection.taskSelection` | `"focused"` | Injects the current task chain, linked records, goals, guardrails, and keyword/file hits instead of every open task. `"all"` restores the full list. |
+| `context.skipChildSessions` | `true` | Skips `task` subagent child sessions (forks stay active). Prevents subagent request amplification. |
+| `compaction.replaceNative` | `true` | Deterministic compaction reconstruction with no summary LLM call; `fallbackEnabled` keeps native compaction as a fallback. |
+| `retention.redactSecrets` | `false` (core) / `true` in `examples/config.json` | Pattern-based redaction of common API keys, tokens, Bearer headers, private keys, and password assignments at archive/memory ingest. Keep `false` for a byte-lossless archive. |
+| `tools.maxResponseChars` / `historyRetrieveMaxChars` | `8000` / `6000` | Caps memory/history tool responses; raise them if single-call retrieval matters more than tokens. |
+
+Full configuration reference: [`docs/INSTALL.md`](docs/INSTALL.md). Architecture and safety notes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`SECURITY.md`](SECURITY.md), [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+
+## Measured results
+
+All numbers are from committed benchmark runs; full methodology, per-task tables, and caveats are in [`docs/BENCHMARK_REAL_API.md`](docs/BENCHMARK_REAL_API.md), [`docs/BENCHMARK.md`](docs/BENCHMARK.md), and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+
+| Experiment | Result |
+|---|---|
+| **Local isolated coding suite** (10 mini-repo tasks x 3 arms, 30/30 runs passed every check; `plugin` arm used `promptOptimizer.mode: "plugin"`) | Plugin vs baseline: **fresh prompt -47.4%**, cache hit **88.9% vs 82.3%** (+6.6pp), total prompt **-16.1%**, completion **-13.2%**, estimated cost **-28.4%** (fresh $0.06/M, cached $0.003/M, output $0.24/M). Plugin vs `plugin-minimal`: fresh **-68.1%**, total prompt **-14.6%**, cache hit **+18.6pp**, completion **-15.3%**, cost **-44.5%**. |
+| **Prompt A/B** (3 repetitions x 9 tasks x 2 arms, plugin prompt vs minimal; 54 arm-runs) | Correctness identical (100% both arms). Fresh prompt **-12.4%** (pair p=.10, task-cluster p=.27), completion **-19.0%** (cluster p=.035, lower in all 3 reps), cache hit **+12.3pp** (pair p=.01, cluster p=.17). Total prompt essentially flat (-2.4%, not significant). |
+| **Deterministic compaction** (mock E2E 27/27; real-API `compaction-recall` task) | Zero summary LLM request in the plugin path. Real-API: plugin passed 3/3 runs; baseline full success 1/3 (prompt -91.2% / completion -94.3% vs baseline in fixed run 1). |
+| **Cross-session recall** (fresh session after both arms' session stores cleared; two models) | Plugin **7/7 runs passed**; baseline **0/7** (could not recall facts). |
+| **Fair archive recall** (simulated 120k-char limit, both arms 4/4) | Plugin prompt **-57.4%**, completion **-51.6%**, peak request chars **-61.6%**, main requests 9 vs 14. |
+| **Trivial cold-start** (3 paid smoke runs) | Plugin still costs **+5.6% prompt** vs baseline (only the `memory` tool exposed lazily). |
+
+**Honest caveats:** these are small, mostly synthetic tasks on one provider (OpenDesign Go) and two DeepSeek models, with some single runs. Results support **conditional superiority** (long sessions, archive recall, compaction, cross-session memory, cache-friendly token efficiency), not absolute superiority on every workload. The default `promptOptimizer.mode` is now `"audit"` (host prompt preserved); the local-suite `plugin` arm explicitly opted into `"plugin"` mode. Some runs showed higher completion tokens or fresh-token share depending on the task and cache-discount regime - see the benchmark docs and `KNOWN_LIMITATIONS.md` before quoting numbers.
+
+## How it compares
+
+Public project data as of December 2026; this is a feature/positioning comparison, not a head-to-head benchmark. Every project below is evolving - check the links for current details.
+
+| Project | Primary focus | Extra LLM / embeddings | Lossless archive + recall | Deterministic compaction (no summary call) | Harnesses |
+|---|---|---|---|---|---|
+| **SuperAgent** (this repo) | Structured memory + lossless archive + cache-stable context compiler | No second LLM, no embeddings | Yes (SQLite/FTS5 + `history`) | Yes | OpenCode, DeepSeek Harness, Codex |
+| [opencode-dynamic-context-pruning](https://github.com/Tarquinen/opencode-dynamic-context-pruning) | Model-driven context pruning and tool-output pruning | Model-driven pruning calls | Limited | No | OpenCode |
+| [opencode-mem](https://github.com/tickernelz/opencode-mem) | Persistent vector memory, auto-capture, user profile, web UI | Background LLM + local embeddings | Memory store; not a request-time lossless archive | No | OpenCode |
+| [opencode-acp](https://github.com/ranxianglei/opencode-acp) / [billion-context](https://github.com/ranxianglei/billion-context) | Model-driven hierarchical context compression | Model-driven compression | Compressed context, not full lossless archive | No | OpenCode, pi, omp |
+| [opencode-working-memory](https://github.com/sdwolf4103/opencode-working-memory) | Workspace memory + hot session state piggybacking compaction | No extra calls | No lossless archive | Piggybacks native compaction | OpenCode |
+| [Agent-Memory-CREMATOR](https://github.com/zman406986/Agent-Memory-CREMATOR) | Tiered fold/summarize compaction with recall IDs | Uses the main agent for prune decisions | Recall IDs + saved content | Partially (tiered fold/summarize) | dsh, OpenCode |
+
+**Where SuperAgent is different:** it combines structured memory, a lossless recall archive, deterministic compaction, cache-stable request compilation, and multiple harness adapters in one local-first engine with no second model provider. **Where it is behind:** packaging/UX polish and community size - larger projects have web UIs, TUI commands, npm one-liners, and bigger real-task benchmarks. If you need a drop-in polished memory UI today, `opencode-mem` is further along; if you need maximum token/cache control with no extra LLM calls and a lossless archive, SuperAgent targets that niche.
+
+## Privacy and safety
+
+- All data is local: SQLite (`memory.db`) under the data directory, no network calls, no telemetry.
+- The archive is **lossless by default** (raw messages/tool outputs stay in SQLite). `examples/config.json` enables pattern-based secret redaction (`retention.redactSecrets: true`); the core default is `false` to preserve byte-lossless archives.
+- The database and plain backups are **not encrypted**; use OS disk encryption or `npm run cli -- backup <dest> --encrypt` (AES-256-GCM) for encrypted backups.
+- Memory/tool writes cannot self-assign user/project trust or pin records without grounding in an original user message or archived output.
+- See [`SECURITY.md`](SECURITY.md) for reporting and data-at-rest details.
+
+## Disabling and uninstalling
+
+- **Quick off switch:** set `"enabled": false` in `<dataDir>/config.json` and restart OpenCode.
+- **Remove the plugin:** remove the package entry / bridge directory and restart OpenCode.
+- **Important for long sessions:** the plugin keeps outgoing requests small by compiling them at request time; OpenCode's stored raw history can therefore grow very large while the plugin is active. If you disable or uninstall the plugin on an old, long session, native requests or native compaction may exceed the provider's context limit and fail with a 400 error. Before disabling, run `/compact` on long sessions **while the plugin is still active**, or simply start fresh sessions. Engine data itself remains in `~/.superagent/engine` until you delete it.
+- **Rollback memory state:** `npm run cli -- rollback <checkpointId>` or the OpenCode revert event; details in [`docs/ROLLBACK.md`](docs/ROLLBACK.md).
+
+## Project layout
+
+```text
+src/core/                  harness-independent engine (SQLite memory, archive, context compiler, budget, prompt optimizer, checkpoints, CLI)
+src/adapters/opencode/     OpenCode adapter (plugin object, message analysis, compaction replacement)
+src/adapters/codex/        Codex MCP server + hook CLI + local marketplace generator
+src/adapters/deepseek-harness/  DeepSeek Harness Cordis plugin + package generator
+tests/                     89 node:test tests
+benchmark/                 offline/task-focus/perf/real-API A/B + real OpenCode mock E2E suites
+docs/                      architecture, install, benchmarks, testing, known limitations, rollback
+```
+
+## Documentation
+
+- [`docs/INSTALL.md`](docs/INSTALL.md) - install, configuration, CLI, disable/uninstall
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) - engine design and data model
+- [`docs/BENCHMARK_REAL_API.md`](docs/BENCHMARK_REAL_API.md) - real-API methodology and full results
+- [`docs/BENCHMARK.md`](docs/BENCHMARK.md) / [`docs/BENCHMARK_OFFLINE.md`](docs/BENCHMARK_OFFLINE.md) - offline A/B and cache modeling
+- [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) - verified gaps and honest limits
+- [`docs/TESTING.md`](docs/TESTING.md) - test suites and how to run them
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) - development workflow
+- [`CHANGELOG.md`](CHANGELOG.md) - release history
+
+## License
+
+MIT - see [`LICENSE`](LICENSE).
+
+**SuperAgent** — a 2027 gift to humanity by [Gökhan Çava](https://github.com/byjameson).

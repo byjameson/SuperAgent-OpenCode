@@ -1,0 +1,319 @@
+{
+  "generatedAt": "2026-12-23T16:46:04.265Z",
+  "provider": "opendesign",
+  "model": "deepseek-v4.1-flash-1214",
+  "profile": "cache-stable",
+  "settings": {
+    "keepRecentMessages": 4,
+    "toolOutputRecentWindow": 1,
+    "compressedToolPreviewChars": 200,
+    "cacheStableBatchMessages": 4,
+    "autoRetrieveLimit": 8,
+    "taskSelection": "focused",
+    "arms": "per-task",
+    "pluginAllUsesTaskSelection": "all",
+    "focusedFallbackRecords": 5,
+    "defaultTokens": 8000,
+    "preserveStablePrefix": true,
+    "compactionAuto": false,
+    "pricing": "not configured (no cost computed; token counts only)"
+  },
+  "caps": {
+    "maxPromptTokens": 1500000,
+    "maxCompletionTokens": 60000,
+    "maxRequests": 60
+  },
+  "auth": {
+    "source": "opencode auth export (integration=opendesign)"
+  },
+  "tasks": [
+    {
+      "id": "archive-recall",
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "ok": false,
+          "aborted": "turn3_exit_1",
+          "taskSelection": "n/a",
+          "sessionID": "ses_d5c3443b3ffeeDdJ6MRphxd3ZE",
+          "sessionIds": [
+            "ses_d5c3443b3ffeeDdJ6MRphxd3ZE"
+          ],
+          "expectedFailure": true,
+          "provider": {
+            "requests": 6,
+            "mainRequests": 5,
+            "auxRequests": 1,
+            "promptTokens": 44731,
+            "completionTokens": 370,
+            "cachedTokens": 33536,
+            "freshPromptTokens": 11195,
+            "cacheHitRatio": 0.75,
+            "reasoningTokens": 233,
+            "mainPromptTokens": 44237,
+            "mainCompletionTokens": 237,
+            "mainCachedTokens": 33152,
+            "mainReasoningTokens": 109,
+            "mainPromptChars": 113485,
+            "peakPromptChars": 33173,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "failedRequests": 1,
+            "rejectedRequests": 0,
+            "errors": [
+              {
+                "n": 5,
+                "status": 400,
+                "error": "context_length_exceeded: simulated provider limit (45760 > 42000 message chars)"
+              }
+            ]
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 13069,
+              "freshSession": true,
+              "sessionID": "ses_d5c3443b3ffeeDdJ6MRphxd3ZE",
+              "assistantChars": 6,
+              "assistantText": "DONE_A",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 7544,
+              "freshSession": false,
+              "sessionID": "ses_d5c3443b3ffeeDdJ6MRphxd3ZE",
+              "assistantChars": 6,
+              "assistantText": "DONE_B",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 1,
+              "signal": null,
+              "elapsedMs": 5627,
+              "freshSession": false,
+              "sessionID": "ses_d5c3443b3ffeeDdJ6MRphxd3ZE",
+              "assistantChars": 0,
+              "assistantText": "",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 read log-a",
+              "ok": true
+            },
+            {
+              "name": "turn2 read log-b",
+              "ok": true
+            },
+            {
+              "name": "turn3 read log-c",
+              "ok": false
+            },
+            {
+              "name": "turn4 recovered shipment lot from archived log-a after file deletion",
+              "ok": false
+            }
+          ],
+          "engine": null
+        },
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d5c33e0b9ffeNje3CgaaPCstxX",
+          "sessionIds": [
+            "ses_d5c33e0b9ffeNje3CgaaPCstxX"
+          ],
+          "removedFilesAfterTurn": 3,
+          "provider": {
+            "requests": 11,
+            "mainRequests": 10,
+            "auxRequests": 1,
+            "promptTokens": 85896,
+            "completionTokens": 820,
+            "cachedTokens": 65280,
+            "freshPromptTokens": 20616,
+            "cacheHitRatio": 0.76,
+            "reasoningTokens": 453,
+            "mainPromptTokens": 85402,
+            "mainCompletionTokens": 679,
+            "mainCachedTokens": 64896,
+            "mainReasoningTokens": 320,
+            "mainPromptChars": 190231,
+            "peakPromptChars": 22189,
+            "compressedNoteRequests": 7,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": true,
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 10948,
+              "freshSession": true,
+              "sessionID": "ses_d5c33e0b9ffeNje3CgaaPCstxX",
+              "assistantChars": 6,
+              "assistantText": "DONE_A",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 7824,
+              "freshSession": false,
+              "sessionID": "ses_d5c33e0b9ffeNje3CgaaPCstxX",
+              "assistantChars": 6,
+              "assistantText": "DONE_B",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 7427,
+              "freshSession": false,
+              "sessionID": "ses_d5c33e0b9ffeNje3CgaaPCstxX",
+              "assistantChars": 6,
+              "assistantText": "DONE_C",
+              "stderrTail": ""
+            },
+            {
+              "turn": 4,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 12501,
+              "freshSession": false,
+              "sessionID": "ses_d5c33e0b9ffeNje3CgaaPCstxX",
+              "assistantChars": 8,
+              "assistantText": "RED-9042",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 read log-a",
+              "ok": true
+            },
+            {
+              "name": "turn2 read log-b",
+              "ok": true
+            },
+            {
+              "name": "turn3 read log-c",
+              "ok": true
+            },
+            {
+              "name": "turn4 recovered shipment lot from archived log-a after file deletion",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 10,
+              "context_compile": 10,
+              "context_over_budget": 9,
+              "history_search": 1,
+              "idle_verify": 4,
+              "memory_tool_call": 3,
+              "prompt_journaled": 4,
+              "prompt_optimizer_findings": 6,
+              "request": 11,
+              "tool_output_archived": 6
+            },
+            "requests": {
+              "count": 11,
+              "inputTokens": 85896,
+              "outputTokens": 367,
+              "reasoningTokens": 453,
+              "cacheReadTokens": 65280,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 20616,
+              "cacheHitRatio": 0.7599888236937692,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin_vs_baseline": {
+          "promptTokensPct": 92,
+          "mainPromptTokensPct": 93.1,
+          "completionTokensPct": 121.6,
+          "peakPromptCharsPct": -33.1,
+          "promptCharsPct": 67.6
+        }
+      },
+      "delta": {
+        "promptTokensPct": 92,
+        "mainPromptTokensPct": 93.1,
+        "completionTokensPct": 121.6,
+        "peakPromptCharsPct": -33.1,
+        "promptCharsPct": 67.6
+      }
+    }
+  ],
+  "totals": {
+    "baseline": {
+      "promptTokens": 44731,
+      "completionTokens": 370,
+      "totalTokens": 45101,
+      "cachedTokens": 33536,
+      "freshPromptTokens": 11195,
+      "cacheHitRatio": 0.75,
+      "reasoningTokens": 233,
+      "requests": 6,
+      "mainRequests": 5,
+      "mainPromptChars": 113485,
+      "peakPromptChars": 33173
+    },
+    "plugin": {
+      "promptTokens": 85896,
+      "completionTokens": 820,
+      "totalTokens": 86716,
+      "cachedTokens": 65280,
+      "freshPromptTokens": 20616,
+      "cacheHitRatio": 0.76,
+      "reasoningTokens": 453,
+      "requests": 11,
+      "mainRequests": 10,
+      "mainPromptChars": 190231,
+      "peakPromptChars": 22189
+    },
+    "delta": {
+      "promptTokensPct": 92,
+      "completionTokensPct": 121.6,
+      "totalTokensPct": 92.3,
+      "freshPromptTokensPct": 84.2,
+      "cachedTokensPct": 94.7
+    },
+    "engineRecorded": {
+      "promptTokens": 85896,
+      "completionTokens": 820,
+      "outputTokens": 367,
+      "reasoningTokens": 453,
+      "cachedTokens": 65280,
+      "requests": 11
+    },
+    "budgetUsed": {
+      "promptTokens": 130627,
+      "completionTokens": 1190,
+      "requests": 17
+    }
+  },
+  "ok": true,
+  "taskChecksOk": false
+}

@@ -1,0 +1,105 @@
+{
+  "generatedAt": "2026-12-23T22:52:22.033Z",
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v24.11.0",
+  "params": {
+    "records": 9000,
+    "otherRecords": 6000,
+    "messages": 7500,
+    "toolOutputs": 300,
+    "toolBytes": 20000,
+    "messageBytes": 3000,
+    "iterations": 15
+  },
+  "totals": {
+    "memoriesMain": 9002,
+    "memoriesOther": 6000,
+    "archivedMessagesMain": 6428,
+    "toolOutputsMain": 272,
+    "archivedBytesMain": 19283882,
+    "toolOutputBytesMain": 5439997,
+    "dbBytes": 126042112
+  },
+  "seeds": {
+    "memoryInserted": 15002,
+    "seedMemoryMs": 1302,
+    "seedArchiveMs": 9008
+  },
+  "timingsMs": {
+    "compileContext": {
+      "iterations": 15,
+      "minMs": 141.031,
+      "p50Ms": 147.377,
+      "p95Ms": 156.162,
+      "meanMs": 147.144
+    },
+    "memoryList": {
+      "iterations": 30,
+      "minMs": 0.629,
+      "p50Ms": 0.858,
+      "p95Ms": 0.994,
+      "meanMs": 0.869
+    },
+    "memoryList500": {
+      "iterations": 8,
+      "minMs": 8.176,
+      "p50Ms": 8.656,
+      "p95Ms": 12.758,
+      "meanMs": 9.059
+    },
+    "autoRetrieve": {
+      "iterations": 15,
+      "minMs": 113.06,
+      "p50Ms": 119.273,
+      "p95Ms": 122.342,
+      "meanMs": 117.933
+    },
+    "memorySearch": {
+      "iterations": 15,
+      "minMs": 39.143,
+      "p50Ms": 40.267,
+      "p95Ms": 44.901,
+      "meanMs": 40.804
+    },
+    "historySearchMarker": {
+      "iterations": 8,
+      "minMs": 1.346,
+      "p50Ms": 1.412,
+      "p95Ms": 1.662,
+      "meanMs": 1.471
+    },
+    "historySearchBroad": {
+      "iterations": 8,
+      "minMs": 287.677,
+      "p50Ms": 301.409,
+      "p95Ms": 306.682,
+      "meanMs": 299.21
+    },
+    "toolRetrieve": {
+      "iterations": 30,
+      "minMs": 0.109,
+      "p50Ms": 0.135,
+      "p95Ms": 0.229,
+      "meanMs": 0.146
+    },
+    "coldStartState": {
+      "iterations": 60,
+      "minMs": 0.101,
+      "p50Ms": 0.104,
+      "p95Ms": 0.132,
+      "meanMs": 0.108
+    }
+  },
+  "queryPlans": {
+    "archivedProject": [
+      "SEARCH archived_messages USING COVERING INDEX idx_archived_messages_project (project_id=?)"
+    ],
+    "toolOutputsProject": [
+      "SEARCH tool_outputs USING COVERING INDEX idx_tool_outputs_project (project_id=?)"
+    ],
+    "memoriesProjectStatus": [
+      "SEARCH memories USING INDEX idx_memories_project_status_order (project_id=? AND status=?)"
+    ]
+  }
+}

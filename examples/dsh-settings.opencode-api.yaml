@@ -1,0 +1,21 @@
+# DeepSeek Harness settings.yaml example: use the OpenCode API (OpenCode Zen)
+# as the model provider instead of DeepSeek's direct API.
+#
+# Merge this into $DSH_HOME/settings.yaml. The API key is resolved per request
+# from the referenced environment variable (never put the key in this file):
+#
+#   PowerShell:  $env:OPENCODE_API_KEY = "<key from `opencode auth` / OpenCode>"
+#   bash/zsh:    export OPENCODE_API_KEY="<key>"
+#
+# Alternatively store it in DSH's managed credentials document
+# ($DSH_HOME/.credentials.yaml) / environment; do not commit keys.
+llm-pi-ai:
+  providers:
+    opencode:
+      apiKeyEnv: OPENCODE_API_KEY
+
+agent-default-model:
+  provider: opencode
+  # Any model advertised by the pi-ai opencode catalog (for example
+  # deepseek-v4-flash-free). Change to the model you use in OpenCode.
+  model: deepseek-v4-flash-free

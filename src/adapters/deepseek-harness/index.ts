@@ -1,0 +1,302 @@
+/**
+ * DeepSeek Harness (Node `@deepseek-ai/dsh`) Cordis plugin adapter.
+ *
+ * Kept structurally typed (`ctx: any`) and free of `@deepseek-ai/*` imports so
+ * this package stays buildable without DSH installed and the core stays
+ * harness-agnostic. The plugin registers:
+ *  - the three memory tools (`memory`, `memory_search`, `history`) on `ctx.tools`;
+ *  - a dynamic `systemPrompt.context` carrying the project memory block;
+ *  - `session/event` listeners journaling prompts, checkpointing, archiving tool
+ *    results and marking turn prompts processed.
+ *
+ * DSH plugin API: a Cordis plugin module exports `name`, `apply(ctx, config)`
+ * (and optional `inject`); this module follows that contract.
+ */
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { MemoryEngine } from "../../core/engine.ts";
+import { sha256 } from "../../core/ids.ts";
+import { MemoryToolService, MEMORY_TOOL_SCHEMAS, type ToolCallContext, type ToolResult } from "../../core/tools-service.ts";
+
+export const name = "superagent-dsh";
+export const inject: string[] = [];
+
+const MEMORY_USAGE_HINT =
+  "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
+
+export interface DshAdapterConfig {
+  dataDir?: string;
+  configPath?: string;
+  /** Project directory the injected memory block is built for (default: process.cwd()). */
+  projectDir?: string;
+  /** Optional explicit project id override. */
+  projectId?: string;
+}
+
+export function dshProjectId(projectDir: string): string {
+  const normalized = projectDir.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  return `dir_${sha256(normalized).slice(0, 16)}`;
+}
+
+function defaultDshDataDir(): string {
+  const home = process.env.DSH_HOME || join(homedir(), ".dsh");
+  const current = join(home, "superagent");
+  if (!existsSync(current)) {
+    const legacy = join(home, "adaptive-memory");
+    if (existsSync(legacy)) return legacy;
+  }
+  return current;
+}
+
+function truncateText(text: string, max: number): string {
+  const limit = Math.max(1_000, max);
+  if (text.length <= limit) return text;
+  return `${text.slice(0, limit)}\n...[truncated ${text.length - limit} chars by SuperAgent archive limit]`;
+}
+
+function buildMemoryContext(blockText: string): string {
+  return `<adaptive-memory>\n${blockText}\n${MEMORY_USAGE_HINT}\n</adaptive-memory>`;
+}
+
+function extractText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          const rec = item as Record<string, unknown>;
+          if (typeof rec.text === "string") return rec.text;
+          if (typeof rec.content === "string") return rec.content;
+          if (Array.isArray(rec.content)) return extractText(rec.content);
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (content && typeof content === "object") {
+    const rec = content as Record<string, unknown>;
+    if (typeof rec.text === "string") return rec.text;
+    if (typeof rec.content === "string") return rec.content;
+    if (Array.isArray(rec.content)) return extractText(rec.content);
+  }
+  return "";
+}
+
+function toolCallContextFromExec(exec: any, fallback: { projectDir: string; projectId: string }): ToolCallContext {
+  const agent = exec?.agent ?? exec?.caller ?? exec;
+  const session = agent?.session ?? exec?.session;
+  const cwd = session?.header?.cwd ?? session?.meta?.cwd ?? agent?.cwd ?? exec?.cwd ?? fallback.projectDir;
+  const sessionId = typeof session?.id === "string" ? session.id : typeof exec?.sessionId === "string" ? exec.sessionId : null;
+  return {
+    projectId: cwd && cwd !== fallback.projectDir ? dshProjectId(cwd) : fallback.projectId,
+    sessionId,
+    branchId: sessionId ?? undefined,
+    agent: "deepseek-harness",
+    projectDir: cwd ? resolve(cwd) : fallback.projectDir,
+  };
+}
+
+function toolDefinition(key: "memory" | "memory_search" | "history", service: MemoryToolService, fallback: { projectDir: string; projectId: string }) {
+  const schema = MEMORY_TOOL_SCHEMAS[key];
+  return {
+    name: schema.name,
+    description: schema.description,
+    parameters: schema.inputSchema,
+    output: {
+      schema: { type: "string" },
+      render(_args: unknown, value: unknown) {
+        return [{ type: "text", text: String(value) }];
+      },
+    },
+    async execute(args: unknown, exec: any): Promise<string> {
+      const ctx = toolCallContextFromExec(exec, fallback);
+      let result: ToolResult;
+      if (key === "memory") result = service.memory(args as { ops?: unknown[] }, ctx);
+      else if (key === "memory_search") result = service.memorySearch(args as Record<string, any>, ctx);
+      else result = service.history(args as Record<string, any>, ctx);
+      if (result.isError) throw new Error(result.content);
+      return result.content;
+    },
+  };
+}
+
+function markSessionProcessed(engine: MemoryEngine, sessionId: string): void {
+  const messages = engine.journal.listMessages(sessionId);
+  const ids = messages
+    .filter((m) => ["received", "queued", "in_flight", "provider_accepted", "failed", "delivery_unknown"].includes(m.state))
+    .map((m) => m.messageId);
+  if (!ids.length) return;
+  const needInFlight = messages.filter((m) => ids.includes(m.messageId) && m.state !== "in_flight" && m.state !== "provider_accepted").map((m) => m.messageId);
+  if (needInFlight.length) engine.markInFlight(needInFlight, `dsh:${sessionId}:turn-end`);
+  engine.markProcessed(ids);
+}
+
+/**
+ * Cordis plugin entrypoint. `ctx` is the DSH/Cordis context (structurally
+ * typed to avoid a hard harness dependency).
+ */
+export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
+  const config = rawConfig && typeof rawConfig === "object" ? rawConfig : {};
+  const dataDir = config.dataDir || process.env.ADAPTIVE_MEMORY_DIR || defaultDshDataDir();
+  const configPath = config.configPath || process.env.ADAPTIVE_MEMORY_CONFIG || undefined;
+  const projectDir = resolve(config.projectDir || process.env.ADAPTIVE_MEMORY_PROJECT_DIR || process.cwd());
+  const projectId = config.projectId || dshProjectId(projectDir);
+  let engine: MemoryEngine | undefined;
+  try {
+    engine = new MemoryEngine({ dataDir, configPath });
+  } catch {
+    return;
+  }
+  const activeEngine = engine;
+  const service = new MemoryToolService(activeEngine);
+  const fallback = { projectDir, projectId };
+  const logAdapterError = (where: string, err: unknown, sessionId: string | null = null): void => {
+    try {
+      const message = err instanceof Error ? err.message : String(err);
+      activeEngine.metrics.recordEvent("adapter_error", { sessionId, projectId, data: { where: `deepseek-harness:${where}`, message: message.slice(0, 500) } });
+    } catch {
+      // ignore metrics failures
+    }
+  };
+
+  if (typeof ctx?.effect === "function") {
+    ctx.effect(() => () => {
+      try {
+        activeEngine.close();
+      } catch {
+        // ignore close errors
+      }
+    });
+  }
+
+  // Register tools when the tool registry is composed.
+  const registerTools = (toolsCtx: any): void => {
+    try {
+      if (!toolsCtx?.tools || typeof toolsCtx.tools.register !== "function") return;
+      for (const key of ["memory", "memory_search", "history"] as const) {
+        const def = toolDefinition(key, service, fallback);
+        const disposer = toolsCtx.tools.register(def);
+        if (typeof disposer !== "function" && typeof ctx?.effect === "function") {
+          // The registry usually registers its own Cordis effect; this fallback keeps manual hosts easy.
+        }
+      }
+    } catch (err) {
+      logAdapterError("tools.register", err);
+    }
+  };
+  if (typeof ctx?.inject === "function") ctx.inject(["tools"], registerTools);
+  else registerTools(ctx);
+
+  // Inject a bounded project memory block into every dynamic prompt assembly.
+  const registerContext = (promptCtx: any): void => {
+    try {
+      if (!promptCtx?.systemPrompt || typeof promptCtx.systemPrompt.context !== "function") return;
+      promptCtx.systemPrompt.context({
+        name: "adaptive-memory",
+        order: 150,
+        text: () => {
+          try {
+            if (!activeEngine.cfg.memoryInjection.enabled) return "";
+            const b = activeEngine.retrieval.buildMemoryBlock({
+              projectId,
+              sessionId: null,
+              maxTokens: activeEngine.cfg.memoryInjection.maxTokens,
+              maxRecords: activeEngine.cfg.memoryInjection.maxRecords,
+              minImportance: activeEngine.cfg.memoryInjection.minImportance,
+              includeCategories: activeEngine.cfg.memoryInjection.includeCategories,
+              autoRetrieveLimit: activeEngine.cfg.memoryInjection.autoRetrieveLimit,
+              taskSelection: activeEngine.cfg.memoryInjection.taskSelection,
+              focusedFallbackRecords: activeEngine.cfg.memoryInjection.focusedFallbackRecords,
+              now: Date.now(),
+            });
+            return b.text ? buildMemoryContext(b.text) : "";
+          } catch (err) {
+            logAdapterError("context", err);
+            return "";
+          }
+        },
+      });
+    } catch (err) {
+      logAdapterError("systemPrompt.context", err);
+    }
+  };
+  if (typeof ctx?.inject === "function") ctx.inject(["systemPrompt"], registerContext);
+  else registerContext(ctx);
+
+  // Journal prompts / archive tool outputs / close turn state from session events.
+  const onSessionEvent = (session: any, event: any): void => {
+    try {
+      const sessionId = typeof session?.id === "string" ? session.id : "";
+      if (!sessionId || !event || typeof event !== "object") return;
+      const cwd = typeof session?.header?.cwd === "string" ? session.header.cwd : projectDir;
+      const sessProjectId = dshProjectId(cwd);
+      if (event.type === "user/message") {
+        const msg = event.data ?? {};
+        const text = extractText(msg.content ?? msg);
+        if (!text.trim()) return;
+        const messageId = typeof msg.id === "string" && msg.id ? msg.id : `dsh:${sessionId}:${event.seq ?? event.time ?? sha256(text).slice(0, 16)}`;
+        const res = activeEngine.journalMessage({
+          messageId,
+          sessionId,
+          projectId: sessProjectId,
+          role: "user",
+          content: text,
+          attachments: [],
+          metadata: { source: "deepseek-harness", seq: event.seq },
+          delivery: "steer",
+        });
+        if (!res.duplicate) {
+          activeEngine.checkpoints.create({
+            sessionId,
+            projectId: sessProjectId,
+            messageId,
+            seq: res.message.seq,
+            label: `before prompt: ${text.replace(/\s+/g, " ").slice(0, 80)}`,
+          });
+          activeEngine.metrics.recordEvent("prompt_journaled", { sessionId, projectId: sessProjectId, data: { seq: res.message.seq, chars: text.length, delivery: "steer" } });
+        }
+        return;
+      }
+      if (event.type === "tool/result") {
+        const msg = event.data?.message ?? {};
+        const callId = typeof msg?.source?.callId === "string" ? msg.source.callId : typeof event.data?.callId === "string" ? event.data.callId : "";
+        if (!callId) return;
+        const content = extractText(msg.content ?? event.data?.content ?? event.data);
+        if (!content) return;
+        const id = `out_${sha256(`${sessionId}|${callId}`).slice(0, 20)}`;
+        if (!activeEngine.archive.findToolOutputByCallId(sessionId, callId)) {
+          const isError = event.data?.error !== undefined || msg?.isError === true;
+          activeEngine.archive.archiveToolOutput({
+            id,
+            sessionId,
+            projectId: sessProjectId,
+            tool: typeof event.data?.name === "string" ? event.data.name : "tool",
+            callId,
+            messageId: typeof msg.id === "string" ? msg.id : null,
+            content: truncateText(content, activeEngine.cfg.retention.maxToolOutputBytes),
+            exitCode: isError ? 1 : null,
+          });
+          activeEngine.metrics.recordEvent("tool_output_archived", { sessionId, projectId: sessProjectId, data: { tool: "tool", callId, bytes: content.length } });
+        }
+        return;
+      }
+      if (event.type === "turn/end") {
+        markSessionProcessed(activeEngine, sessionId);
+      }
+    } catch (err) {
+      logAdapterError("session/event", err, typeof session?.id === "string" ? session.id : null);
+    }
+  };
+  if (typeof ctx?.on === "function") {
+    try {
+      ctx.on("session/event", onSessionEvent);
+    } catch (err) {
+      logAdapterError("ctx.on(session/event)", err);
+    }
+  }
+}
+
+export default { name, inject, apply };

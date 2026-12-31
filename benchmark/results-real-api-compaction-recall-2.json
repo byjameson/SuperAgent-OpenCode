@@ -1,0 +1,362 @@
+{
+  "generatedAt": "2026-12-24T08:25:51.972Z",
+  "provider": "opendesign",
+  "model": "deepseek-v4.1-flash-1214",
+  "profile": "cache-stable",
+  "settings": {
+    "keepRecentMessages": 4,
+    "toolOutputRecentWindow": 1,
+    "compressedToolPreviewChars": 200,
+    "cacheStableBatchMessages": 4,
+    "autoRetrieveLimit": 8,
+    "taskSelection": "focused",
+    "configPreset": null,
+    "arms": "per-task",
+    "pluginAllUsesTaskSelection": "all",
+    "focusedFallbackRecords": 5,
+    "defaultTokens": 8000,
+    "preserveStablePrefix": true,
+    "compactionAuto": false,
+    "pricing": "not configured (no cost computed; token counts only)"
+  },
+  "caps": {
+    "maxPromptTokens": 1500000,
+    "maxCompletionTokens": 60000,
+    "maxRequests": 60
+  },
+  "auth": {
+    "source": "opencode auth export (integration=opendesign)"
+  },
+  "tasks": [
+    {
+      "id": "compaction-recall",
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "ok": false,
+          "aborted": "turn2_exit_1",
+          "taskSelection": "n/a",
+          "sessionID": "ses_d58d7df23ffeQv4RACCSaXjauE",
+          "sessionIds": [
+            "ses_d58d7df23ffeQv4RACCSaXjauE"
+          ],
+          "removedFilesAfterTurn": 1,
+          "expectedFailure": true,
+          "provider": {
+            "requests": 13,
+            "mainRequests": 11,
+            "auxRequests": 2,
+            "promptTokens": 81923,
+            "completionTokens": 4894,
+            "cachedTokens": 66688,
+            "freshPromptTokens": 15235,
+            "cacheHitRatio": 0.814,
+            "reasoningTokens": 1613,
+            "mainPromptTokens": 78610,
+            "mainCompletionTokens": 4232,
+            "mainCachedTokens": 65920,
+            "mainReasoningTokens": 1183,
+            "mainPromptChars": 173418,
+            "peakPromptChars": 21365,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "memoryCoreExposed": false,
+            "coldStartMemoryTools": [],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": []
+              },
+              {
+                "n": 1,
+                "tools": []
+              },
+              {
+                "n": 2,
+                "tools": []
+              },
+              {
+                "n": 3,
+                "tools": []
+              },
+              {
+                "n": 4,
+                "tools": []
+              },
+              {
+                "n": 5,
+                "tools": []
+              },
+              {
+                "n": 7,
+                "tools": []
+              },
+              {
+                "n": 6,
+                "tools": []
+              },
+              {
+                "n": 8,
+                "tools": []
+              },
+              {
+                "n": 9,
+                "tools": []
+              },
+              {
+                "n": 10,
+                "tools": []
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 18424,
+              "freshSession": true,
+              "sessionID": "ses_d58d7df23ffeQv4RACCSaXjauE",
+              "assistantChars": 4,
+              "assistantText": "DONE",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 1,
+              "signal": null,
+              "elapsedMs": 48881,
+              "freshSession": false,
+              "sessionID": "ses_d58d7df23ffeQv4RACCSaXjauE",
+              "assistantChars": 0,
+              "assistantText": "",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 read big.txt",
+              "ok": true
+            },
+            {
+              "name": "turn2 recovered line-100 code after compaction and file deletion",
+              "ok": false
+            }
+          ],
+          "engine": null
+        },
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d58d6d8cfffe2B1usoQDJ8U002",
+          "sessionIds": [
+            "ses_d58d6d8cfffe2B1usoQDJ8U002"
+          ],
+          "removedFilesAfterTurn": 1,
+          "provider": {
+            "requests": 6,
+            "mainRequests": 5,
+            "auxRequests": 1,
+            "promptTokens": 34175,
+            "completionTokens": 636,
+            "cachedTokens": 22912,
+            "freshPromptTokens": 11263,
+            "cacheHitRatio": 0.67,
+            "reasoningTokens": 377,
+            "mainPromptTokens": 33684,
+            "mainCompletionTokens": 574,
+            "mainCachedTokens": 22528,
+            "mainReasoningTokens": 321,
+            "mainPromptChars": 60816,
+            "peakPromptChars": 18782,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 2,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 3,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 4,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 12231,
+              "freshSession": true,
+              "sessionID": "ses_d58d6d8cfffe2B1usoQDJ8U002",
+              "assistantChars": 4,
+              "assistantText": "DONE",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 12025,
+              "freshSession": false,
+              "sessionID": "ses_d58d6d8cfffe2B1usoQDJ8U002",
+              "assistantChars": 20,
+              "assistantText": "COMPACTION-CODE-7319",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 read big.txt",
+              "ok": true
+            },
+            {
+              "name": "turn2 recovered line-100 code after compaction and file deletion",
+              "ok": true
+            },
+            {
+              "name": "plugin compaction made no summary LLM request (aux <= 1 title)",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 7,
+              "compaction_replaced": 2,
+              "context_compile": 5,
+              "context_over_budget": 2,
+              "idle_verify": 2,
+              "memory_tool_call": 2,
+              "prompt_journaled": 2,
+              "prompt_optimizer_findings": 2,
+              "request": 6,
+              "tool_output_archived": 3
+            },
+            "requests": {
+              "count": 6,
+              "inputTokens": 34175,
+              "outputTokens": 259,
+              "reasoningTokens": 377,
+              "cacheReadTokens": 22912,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 11263,
+              "cacheHitRatio": 0.6704316020482809,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin_vs_baseline": {
+          "promptTokensPct": -58.3,
+          "mainPromptTokensPct": -57.2,
+          "completionTokensPct": -87,
+          "peakPromptCharsPct": -12.1,
+          "promptCharsPct": -64.9
+        }
+      },
+      "delta": {
+        "promptTokensPct": -58.3,
+        "mainPromptTokensPct": -57.2,
+        "completionTokensPct": -87,
+        "peakPromptCharsPct": -12.1,
+        "promptCharsPct": -64.9
+      }
+    }
+  ],
+  "totals": {
+    "baseline": {
+      "promptTokens": 81923,
+      "completionTokens": 4894,
+      "totalTokens": 86817,
+      "cachedTokens": 66688,
+      "freshPromptTokens": 15235,
+      "cacheHitRatio": 0.814,
+      "reasoningTokens": 1613,
+      "requests": 13,
+      "mainRequests": 11,
+      "mainPromptChars": 173418,
+      "peakPromptChars": 21365
+    },
+    "plugin": {
+      "promptTokens": 34175,
+      "completionTokens": 636,
+      "totalTokens": 34811,
+      "cachedTokens": 22912,
+      "freshPromptTokens": 11263,
+      "cacheHitRatio": 0.67,
+      "reasoningTokens": 377,
+      "requests": 6,
+      "mainRequests": 5,
+      "mainPromptChars": 60816,
+      "peakPromptChars": 18782
+    },
+    "delta": {
+      "promptTokensPct": -58.3,
+      "completionTokensPct": -87,
+      "totalTokensPct": -59.9,
+      "freshPromptTokensPct": -26.1,
+      "cachedTokensPct": -65.6
+    },
+    "engineRecorded": {
+      "promptTokens": 34175,
+      "completionTokens": 636,
+      "outputTokens": 259,
+      "reasoningTokens": 377,
+      "cachedTokens": 22912,
+      "requests": 6
+    },
+    "budgetUsed": {
+      "promptTokens": 116098,
+      "completionTokens": 5530,
+      "requests": 19
+    }
+  },
+  "ok": true,
+  "taskChecksOk": false
+}

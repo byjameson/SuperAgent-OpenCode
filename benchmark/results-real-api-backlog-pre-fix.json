@@ -1,0 +1,310 @@
+{
+  "generatedAt": "2026-12-23T14:23:27.889Z",
+  "provider": "opendesign",
+  "model": "deepseek-v4.1-flash-1214",
+  "profile": "cache-stable",
+  "settings": {
+    "keepRecentMessages": 4,
+    "toolOutputRecentWindow": 1,
+    "compressedToolPreviewChars": 200,
+    "cacheStableBatchMessages": 4,
+    "autoRetrieveLimit": 8,
+    "taskSelection": "focused",
+    "arms": "per-task",
+    "pluginAllUsesTaskSelection": "all",
+    "focusedFallbackRecords": 5,
+    "defaultTokens": 8000,
+    "preserveStablePrefix": true,
+    "compactionAuto": false,
+    "pricing": "not configured (no cost computed; token counts only)"
+  },
+  "caps": {
+    "maxPromptTokens": 1500000,
+    "maxCompletionTokens": 60000,
+    "maxRequests": 60
+  },
+  "auth": {
+    "source": "opencode auth export (integration=opendesign)"
+  },
+  "tasks": [
+    {
+      "id": "backlog-grooming",
+      "arms": {
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d5cb6d68dffeb0JmarP6vTX42g",
+          "seed": {
+            "ok": true,
+            "records": 46,
+            "turn": 1
+          },
+          "provider": {
+            "requests": 9,
+            "mainRequests": 8,
+            "auxRequests": 1,
+            "promptTokens": 63548,
+            "completionTokens": 1301,
+            "cachedTokens": 48896,
+            "freshPromptTokens": 14652,
+            "cacheHitRatio": 0.769,
+            "reasoningTokens": 784,
+            "mainPromptTokens": 63065,
+            "mainCompletionTokens": 1201,
+            "mainCachedTokens": 48512,
+            "mainReasoningTokens": 693,
+            "mainPromptChars": 114228,
+            "peakPromptChars": 24649,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 6,
+            "memoryToolsExposed": true,
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 12573,
+              "assistantChars": 7,
+              "assistantText": "BLUEFIN",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 11043,
+              "assistantChars": 127,
+              "assistantText": "Retry budget: 3 attempts with exponential backoff capped at 2s; blocker: metrics endpoint rate limit must be raised to 120 rpm.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 14970,
+              "assistantChars": 19,
+              "assistantText": "0.01 USD, 02:00 UTC",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 read brief and returned codename",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered from current task chain (retry rule + blocker)",
+              "ok": true
+            },
+            {
+              "name": "turn3 retrieved the linked note for another backlog item",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 8,
+              "context_compile": 8,
+              "idle_verify": 3,
+              "memory_search": 3,
+              "memory_tool_call": 4,
+              "memory_update": 44,
+              "memory_write": 46,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 8,
+              "request": 9,
+              "tool_output_archived": 8
+            },
+            "requests": {
+              "count": 9,
+              "inputTokens": 63548,
+              "outputTokens": 517,
+              "reasoningTokens": 784,
+              "cacheReadTokens": 48896,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 14652,
+              "cacheHitRatio": 0.7694341285327626,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        },
+        "plugin-all": {
+          "arm": "plugin-all",
+          "ok": true,
+          "taskSelection": "all",
+          "sessionID": "ses_d5cb63babffeCeZzOw4m2OxSH7",
+          "seed": {
+            "ok": true,
+            "records": 46,
+            "turn": 1
+          },
+          "provider": {
+            "requests": 7,
+            "mainRequests": 6,
+            "auxRequests": 1,
+            "promptTokens": 45629,
+            "completionTokens": 1377,
+            "cachedTokens": 32128,
+            "freshPromptTokens": 13501,
+            "cacheHitRatio": 0.704,
+            "reasoningTokens": 1163,
+            "mainPromptTokens": 45146,
+            "mainCompletionTokens": 1319,
+            "mainCachedTokens": 31744,
+            "mainReasoningTokens": 1114,
+            "mainPromptChars": 74673,
+            "peakPromptChars": 18273,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 4,
+            "memoryToolsExposed": true,
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 12153,
+              "assistantChars": 7,
+              "assistantText": "BLUEFIN",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 12264,
+              "assistantChars": 150,
+              "assistantText": "Retry/backoff: 3 attempts with exponential backoff capped at 2s; active blocker: metrics endpoint rate limit must be raised to 120 rpm before rollout.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 9156,
+              "assistantChars": 19,
+              "assistantText": "0.01 USD, 02:00 UTC",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 read brief and returned codename",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered from current task chain (retry rule + blocker)",
+              "ok": true
+            },
+            {
+              "name": "turn3 retrieved the linked note for another backlog item",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 6,
+              "context_compile": 6,
+              "context_over_budget": 1,
+              "idle_verify": 3,
+              "memory_tool_call": 1,
+              "memory_update": 44,
+              "memory_write": 46,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 6,
+              "request": 7,
+              "tool_output_archived": 3
+            },
+            "requests": {
+              "count": 7,
+              "inputTokens": 45629,
+              "outputTokens": 214,
+              "reasoningTokens": 1163,
+              "cacheReadTokens": 32128,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 13501,
+              "cacheHitRatio": 0.7041136119573078,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin-all_vs_plugin": {
+          "promptTokensPct": -28.2,
+          "mainPromptTokensPct": -28.4,
+          "completionTokensPct": 5.8,
+          "peakPromptCharsPct": -25.9,
+          "promptCharsPct": -34.6
+        }
+      },
+      "delta": {
+        "promptTokensPct": -28.2,
+        "mainPromptTokensPct": -28.4,
+        "completionTokensPct": 5.8,
+        "peakPromptCharsPct": -25.9,
+        "promptCharsPct": -34.6
+      }
+    }
+  ],
+  "totals": {
+    "plugin": {
+      "promptTokens": 63548,
+      "completionTokens": 1301,
+      "totalTokens": 64849,
+      "cachedTokens": 48896,
+      "freshPromptTokens": 14652,
+      "cacheHitRatio": 0.769,
+      "reasoningTokens": 784,
+      "requests": 9,
+      "mainRequests": 8,
+      "mainPromptChars": 114228,
+      "peakPromptChars": 24649
+    },
+    "plugin-all": {
+      "promptTokens": 45629,
+      "completionTokens": 1377,
+      "totalTokens": 47006,
+      "cachedTokens": 32128,
+      "freshPromptTokens": 13501,
+      "cacheHitRatio": 0.704,
+      "reasoningTokens": 1163,
+      "requests": 7,
+      "mainRequests": 6,
+      "mainPromptChars": 74673,
+      "peakPromptChars": 18273
+    },
+    "delta": {
+      "promptTokensPct": -28.2,
+      "completionTokensPct": 5.8,
+      "totalTokensPct": -27.5,
+      "freshPromptTokensPct": -7.9,
+      "cachedTokensPct": -34.3
+    },
+    "engineRecorded": {
+      "promptTokens": 109177,
+      "completionTokens": 2678,
+      "outputTokens": 731,
+      "reasoningTokens": 1947,
+      "cachedTokens": 81024,
+      "requests": 16
+    },
+    "budgetUsed": {
+      "promptTokens": 109177,
+      "completionTokens": 2678,
+      "requests": 16
+    }
+  },
+  "ok": true,
+  "taskChecksOk": true
+}

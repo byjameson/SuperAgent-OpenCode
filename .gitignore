@@ -1,0 +1,13 @@
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+.adaptive-memory/
+benchmark/out/
+*.log
+*.jsonl
+.env
+.env.*
+.DS_Store
+Thumbs.db
+coverage/

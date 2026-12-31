@@ -1,0 +1,85 @@
+{
+  "enabled": true,
+  "budgets": {
+    "minTokens": 16000,
+    "maxTokens": 262144,
+    "defaultTokens": 64000,
+    "maxModelWindowRatio": 0.6,
+    "reserveOutputTokens": 4000,
+    "safetyMarginRatio": 0.1,
+    "stickyTier": true
+  },
+  "memoryInjection": {
+    "enabled": true,
+    "maxTokens": 1500,
+    "maxRecords": 40,
+    "minImportance": 0.2,
+    "includeCategories": [],
+    "autoRetrieveLimit": 8,
+    "taskSelection": "focused",
+    "focusedFallbackRecords": 5,
+    "lateAttachBootstrap": true,
+    "emptyMemoryOnboarding": true
+  },
+  "context": {
+    "keepRecentMessages": 8,
+    "keepAllUserMessages": true,
+    "compressOldToolOutputs": true,
+    "compressOldBackgroundResults": true,
+    "toolOutputRecentWindow": 2,
+    "protectedToolOutputs": ["history"],
+    "compressedToolPreviewChars": 200,
+    "dropOldAssistantAfterMessages": 12,
+    "cacheStableBatchMessages": 8,
+    "dropHeadroomRatio": 0.2,
+    "skipChildSessions": true
+  },
+  "promptOptimizer": {
+    "mode": "plugin",
+    "blockedSources": [],
+    "allowedSources": [],
+    "protectedPrefixes": ["core/", "provider/", "protocol/", "tool/", "permission/", "policy/"],
+    "stripPatterns": []
+  },
+  "cacheOptimizer": {
+    "enabled": true,
+    "preserveStablePrefix": true,
+    "pricing": {}
+  },
+  "verification": {
+    "maxRepairAttempts": 3,
+    "checkStaleFiles": true,
+    "autoMarkStaleFiles": true
+  },
+  "queue": {
+    "inFlightTimeoutMs": 300000,
+    "maxRetries": 3,
+    "recoverOnOpen": true,
+    "injectPending": true
+  },
+  "compaction": {
+    "replaceNative": true,
+    "fallbackEnabled": true
+  },
+  "environment": {
+    "trackToolFiles": true,
+    "verifyOnIdle": true,
+    "idleVerifyMinIntervalMs": 20000,
+    "maxFilesPerRevalidate": 50
+  },
+  "retention": {
+    "archiveMessages": true,
+    "maxToolOutputBytes": 2000000
+  },
+  "tools": {
+    "maxResponseChars": 8000,
+    "historyRetrieveMaxChars": 6000
+  },
+  "metrics": {
+    "enabled": true
+  },
+  "debug": false,
+  "benchmark": {
+    "apiBudgetUsd": 0
+  }
+}

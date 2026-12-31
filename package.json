@@ -1,0 +1,107 @@
+{
+  "name": "superagent-opencode",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "SuperAgent — local-first memory, lossless archive, and cache-stable context engine for coding agents (OpenCode plugin). A 2027 gift to humanity by Gökhan Çava.",
+  "author": "Gökhan Çava <gokhancava@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/byjameson/SuperAgent.git"
+  },
+  "homepage": "https://github.com/byjameson/SuperAgent#readme",
+  "bugs": {
+    "url": "https://github.com/byjameson/SuperAgent/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "coding-agent",
+    "agent-memory",
+    "context-engineering",
+    "context-compaction",
+    "prompt-caching",
+    "token-optimization",
+    "opencode",
+    "opencode-plugin",
+    "superagent",
+    "sqlite",
+    "llm"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "types": "./dist/core/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./opencode": {
+      "types": "./dist/adapters/opencode/index.d.ts",
+      "default": "./dist/adapters/opencode/index.js"
+    },
+    "./server": {
+      "types": "./dist/adapters/opencode/index.d.ts",
+      "default": "./dist/adapters/opencode/index.js"
+    },
+    "./codex": {
+      "types": "./dist/adapters/codex/index.d.ts",
+      "default": "./dist/adapters/codex/index.js"
+    },
+    "./codex/plugin": {
+      "types": "./dist/adapters/codex/plugin.d.ts",
+      "default": "./dist/adapters/codex/plugin.js"
+    },
+    "./deepseek-harness": {
+      "types": "./dist/adapters/deepseek-harness/index.d.ts",
+      "default": "./dist/adapters/deepseek-harness/index.js"
+    },
+    "./deepseek-harness/plugin": {
+      "types": "./dist/adapters/deepseek-harness/plugin.d.ts",
+      "default": "./dist/adapters/deepseek-harness/plugin.js"
+    }
+  },
+  "bin": {
+    "superagent": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "examples",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "bench:offline": "node --disable-warning=ExperimentalWarning benchmark/run-offline.ts",
+    "bench:task-focus": "node --disable-warning=ExperimentalWarning benchmark/task-focus-ab.ts",
+    "bench:perf": "node --disable-warning=ExperimentalWarning benchmark/perf-large.ts",
+    "bench:concurrency": "node --disable-warning=ExperimentalWarning benchmark/perf-concurrency.ts",
+    "e2e:opencode": "node benchmark/e2e-opencode-mock.mjs",
+    "e2e:opencode-package": "node benchmark/e2e-opencode-mock.mjs --package-plugin",
+    "e2e:opencode-global": "node benchmark/e2e-opencode-mock.mjs --global-plugin --port 4292",
+    "e2e:opencode-global-isolation": "node benchmark/e2e-opencode-global-isolation.mjs",
+    "e2e:compaction": "node benchmark/e2e-compaction-mock.mjs",
+    "e2e:first-turn": "node benchmark/e2e-long-first-turn-mock.mjs",
+    "e2e:late-attach": "node benchmark/e2e-late-attach-mock.mjs",
+    "e2e:late-attach-full": "node benchmark/e2e-late-attach-full-mock.mjs",
+    "e2e:revert-fork": "node benchmark/e2e-revert-fork-mock.mjs",
+    "codex:plugin": "node --disable-warning=ExperimentalWarning src/adapters/codex/install.ts",
+    "dsh:plugin": "node --disable-warning=ExperimentalWarning src/adapters/deepseek-harness/install.ts",
+    "bench:real": "node benchmark/real-api-ab.mjs",
+    "cli": "node --disable-warning=ExperimentalWarning src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

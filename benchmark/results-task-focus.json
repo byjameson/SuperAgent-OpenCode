@@ -1,0 +1,173 @@
+{
+  "generatedAt": "2026-12-23T14:36:31.006Z",
+  "estimator": "chars/4 (src/core/token.ts)",
+  "turns": 8,
+  "activeMemoryRecords": 71,
+  "totals": {
+    "allTokens": 7624,
+    "focusedTokens": 2065,
+    "savedTokens": 5559,
+    "savedPct": 72.9,
+    "allRecords": 320,
+    "focusedRecords": 62,
+    "avgAllTokens": 953,
+    "avgFocusedTokens": 258.1,
+    "maxAllTokens": 963,
+    "maxFocusedTokens": 288
+  },
+  "checksPassed": true,
+  "rows": [
+    {
+      "turn": 1,
+      "taskId": "task-retry",
+      "allRecords": 40,
+      "allTokens": 943,
+      "focusedRecords": 9,
+      "focusedTokens": 288,
+      "savedTokens": 655,
+      "savedPct": 69.5,
+      "checks": {
+        "currentTask": true,
+        "linkedDecision": true,
+        "linkedBlocker": true,
+        "goal": true,
+        "pinned": true,
+        "noUnrelatedTask": true,
+        "noUnrelatedFact": true
+      }
+    },
+    {
+      "turn": 2,
+      "taskId": "task-auth",
+      "allRecords": 40,
+      "allTokens": 946,
+      "focusedRecords": 8,
+      "focusedTokens": 264,
+      "savedTokens": 682,
+      "savedPct": 72.1,
+      "checks": {
+        "currentTask": true,
+        "linkedDecision": true,
+        "linkedBlocker": true,
+        "goal": true,
+        "pinned": true,
+        "noUnrelatedTask": true,
+        "noUnrelatedFact": true
+      }
+    },
+    {
+      "turn": 3,
+      "taskId": "task-billing",
+      "allRecords": 40,
+      "allTokens": 949,
+      "focusedRecords": 8,
+      "focusedTokens": 254,
+      "savedTokens": 695,
+      "savedPct": 73.2,
+      "checks": {
+        "currentTask": true,
+        "linkedDecision": true,
+        "linkedBlocker": true,
+        "goal": true,
+        "pinned": true,
+        "noUnrelatedTask": true,
+        "noUnrelatedFact": true
+      }
+    },
+    {
+      "turn": 4,
+      "taskId": "task-payments",
+      "allRecords": 40,
+      "allTokens": 952,
+      "focusedRecords": 8,
+      "focusedTokens": 271,
+      "savedTokens": 681,
+      "savedPct": 71.5,
+      "checks": {
+        "currentTask": true,
+        "linkedDecision": true,
+        "linkedBlocker": true,
+        "goal": true,
+        "pinned": true,
+        "noUnrelatedTask": true,
+        "noUnrelatedFact": true
+      }
+    },
+    {
+      "turn": 5,
+      "taskId": "task-prefs",
+      "allRecords": 40,
+      "allTokens": 954,
+      "focusedRecords": 8,
+      "focusedTokens": 267,
+      "savedTokens": 687,
+      "savedPct": 72,
+      "checks": {
+        "currentTask": true,
+        "linkedDecision": true,
+        "linkedBlocker": true,
+        "goal": true,
+        "pinned": true,
+        "noUnrelatedTask": true,
+        "noUnrelatedFact": true
+      }
+    },
+    {
+      "turn": 6,
+      "taskId": "task-audit",
+      "allRecords": 40,
+      "allTokens": 957,
+      "focusedRecords": 7,
+      "focusedTokens": 235,
+      "savedTokens": 722,
+      "savedPct": 75.4,
+      "checks": {
+        "currentTask": true,
+        "linkedDecision": true,
+        "linkedBlocker": true,
+        "goal": true,
+        "pinned": true,
+        "noUnrelatedTask": true,
+        "noUnrelatedFact": true
+      }
+    },
+    {
+      "turn": 7,
+      "taskId": "task-cycle",
+      "allRecords": 40,
+      "allTokens": 960,
+      "focusedRecords": 6,
+      "focusedTokens": 219,
+      "savedTokens": 741,
+      "savedPct": 77.2,
+      "checks": {
+        "currentTask": true,
+        "linkedDecision": true,
+        "linkedBlocker": true,
+        "goal": true,
+        "pinned": true,
+        "noUnrelatedTask": true,
+        "noUnrelatedFact": true
+      }
+    },
+    {
+      "turn": 8,
+      "taskId": "task-leak",
+      "allRecords": 40,
+      "allTokens": 963,
+      "focusedRecords": 8,
+      "focusedTokens": 267,
+      "savedTokens": 696,
+      "savedPct": 72.3,
+      "checks": {
+        "currentTask": true,
+        "linkedDecision": true,
+        "linkedBlocker": true,
+        "goal": true,
+        "pinned": true,
+        "noUnrelatedTask": true,
+        "noUnrelatedFact": true
+      }
+    }
+  ]
+}

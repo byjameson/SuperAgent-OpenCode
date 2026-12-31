@@ -1,0 +1,264 @@
+{
+  "generatedAt": "2026-12-23T16:33:11.790Z",
+  "provider": "opendesign",
+  "model": "deepseek-v4.1-flash-1214",
+  "profile": "cache-stable",
+  "settings": {
+    "keepRecentMessages": 4,
+    "toolOutputRecentWindow": 1,
+    "compressedToolPreviewChars": 200,
+    "cacheStableBatchMessages": 4,
+    "autoRetrieveLimit": 8,
+    "taskSelection": "focused",
+    "arms": "per-task",
+    "pluginAllUsesTaskSelection": "all",
+    "focusedFallbackRecords": 5,
+    "defaultTokens": 8000,
+    "preserveStablePrefix": true,
+    "compactionAuto": false,
+    "pricing": "not configured (no cost computed; token counts only)"
+  },
+  "caps": {
+    "maxPromptTokens": 1500000,
+    "maxCompletionTokens": 60000,
+    "maxRequests": 60
+  },
+  "auth": {
+    "source": "opencode auth export (integration=opendesign)"
+  },
+  "tasks": [
+    {
+      "id": "cross-session-recall",
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "ok": false,
+          "taskSelection": "n/a",
+          "sessionID": "ses_d5c4013b1ffe2Bzhm0ur0RHnCL",
+          "sessionIds": [
+            "ses_d5c4013b1ffe2Bzhm0ur0RHnCL",
+            "ses_d5c3ff528ffeS7HKS3hCmTTQVj"
+          ],
+          "purgedOpenCodeStoreAfterTurn": 1,
+          "expectedFailure": true,
+          "provider": {
+            "requests": 4,
+            "mainRequests": 2,
+            "auxRequests": 2,
+            "promptTokens": 11086,
+            "completionTokens": 655,
+            "cachedTokens": 5376,
+            "freshPromptTokens": 5710,
+            "cacheHitRatio": 0.485,
+            "reasoningTokens": 630,
+            "mainPromptTokens": 10021,
+            "mainCompletionTokens": 268,
+            "mainCachedTokens": 4480,
+            "mainReasoningTokens": 258,
+            "mainPromptChars": 14710,
+            "peakPromptChars": 7394,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 7900,
+              "freshSession": true,
+              "sessionID": "ses_d5c4013b1ffe2Bzhm0ur0RHnCL",
+              "assistantChars": 14,
+              "assistantText": "NO_MEMORY_TOOL",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 8865,
+              "freshSession": true,
+              "sessionID": "ses_d5c3ff528ffeS7HKS3hCmTTQVj",
+              "assistantChars": 7,
+              "assistantText": "UNKNOWN",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 stored the facts and replied SAVED",
+              "ok": false
+            },
+            {
+              "name": "turn2 recalled deploy window, owner and rollback code in a fresh session (no tools)",
+              "ok": false
+            }
+          ],
+          "engine": null
+        },
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d5c3fcfc5ffex919cdY1U6FPQS",
+          "sessionIds": [
+            "ses_d5c3fcfc5ffex919cdY1U6FPQS",
+            "ses_d5c3fa5c5fferw2hGS6UgEkimC"
+          ],
+          "purgedOpenCodeStoreAfterTurn": 1,
+          "provider": {
+            "requests": 5,
+            "mainRequests": 3,
+            "auxRequests": 2,
+            "promptTokens": 20213,
+            "completionTokens": 536,
+            "cachedTokens": 13568,
+            "freshPromptTokens": 6645,
+            "cacheHitRatio": 0.671,
+            "reasoningTokens": 289,
+            "mainPromptTokens": 19148,
+            "mainCompletionTokens": 325,
+            "mainCachedTokens": 12544,
+            "mainReasoningTokens": 94,
+            "mainPromptChars": 25814,
+            "peakPromptChars": 10475,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 2,
+            "memoryToolsExposed": true,
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 10963,
+              "freshSession": true,
+              "sessionID": "ses_d5c3fcfc5ffex919cdY1U6FPQS",
+              "assistantChars": 5,
+              "assistantText": "SAVED",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 7537,
+              "freshSession": true,
+              "sessionID": "ses_d5c3fa5c5fferw2hGS6UgEkimC",
+              "assistantChars": 111,
+              "assistantText": "Staging deploy window: 04:04 UTC; billing ledger service owner: team Cinder; emergency rollback code: SABLE-22.",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 stored the facts and replied SAVED",
+              "ok": true
+            },
+            {
+              "name": "turn2 recalled deploy window, owner and rollback code in a fresh session (no tools)",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 3,
+              "context_compile": 3,
+              "idle_verify": 2,
+              "memory_tool_call": 1,
+              "memory_write": 3,
+              "prompt_journaled": 2,
+              "request": 5,
+              "tool_output_archived": 1
+            },
+            "requests": {
+              "count": 5,
+              "inputTokens": 20213,
+              "outputTokens": 247,
+              "reasoningTokens": 289,
+              "cacheReadTokens": 13568,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 6645,
+              "cacheHitRatio": 0.6712511749863949,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin_vs_baseline": {
+          "promptTokensPct": 82.3,
+          "mainPromptTokensPct": 91.1,
+          "completionTokensPct": -18.2,
+          "peakPromptCharsPct": 41.7,
+          "promptCharsPct": 75.5
+        }
+      },
+      "delta": {
+        "promptTokensPct": 82.3,
+        "mainPromptTokensPct": 91.1,
+        "completionTokensPct": -18.2,
+        "peakPromptCharsPct": 41.7,
+        "promptCharsPct": 75.5
+      }
+    }
+  ],
+  "totals": {
+    "baseline": {
+      "promptTokens": 11086,
+      "completionTokens": 655,
+      "totalTokens": 11741,
+      "cachedTokens": 5376,
+      "freshPromptTokens": 5710,
+      "cacheHitRatio": 0.485,
+      "reasoningTokens": 630,
+      "requests": 4,
+      "mainRequests": 2,
+      "mainPromptChars": 14710,
+      "peakPromptChars": 7394
+    },
+    "plugin": {
+      "promptTokens": 20213,
+      "completionTokens": 536,
+      "totalTokens": 20749,
+      "cachedTokens": 13568,
+      "freshPromptTokens": 6645,
+      "cacheHitRatio": 0.671,
+      "reasoningTokens": 289,
+      "requests": 5,
+      "mainRequests": 3,
+      "mainPromptChars": 25814,
+      "peakPromptChars": 10475
+    },
+    "delta": {
+      "promptTokensPct": 82.3,
+      "completionTokensPct": -18.2,
+      "totalTokensPct": 76.7,
+      "freshPromptTokensPct": 16.4,
+      "cachedTokensPct": 152.4
+    },
+    "engineRecorded": {
+      "promptTokens": 20213,
+      "completionTokens": 536,
+      "outputTokens": 247,
+      "reasoningTokens": 289,
+      "cachedTokens": 13568,
+      "requests": 5
+    },
+    "budgetUsed": {
+      "promptTokens": 31299,
+      "completionTokens": 1191,
+      "requests": 9
+    }
+  },
+  "ok": true,
+  "taskChecksOk": false
+}

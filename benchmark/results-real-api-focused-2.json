@@ -1,0 +1,464 @@
+{
+  "generatedAt": "2026-12-23T13:31:08.197Z",
+  "provider": "opendesign",
+  "model": "deepseek-v4.1-flash-1214",
+  "profile": "cache-stable",
+  "settings": {
+    "keepRecentMessages": 4,
+    "toolOutputRecentWindow": 1,
+    "compressedToolPreviewChars": 200,
+    "cacheStableBatchMessages": 4,
+    "autoRetrieveLimit": 8,
+    "taskSelection": "focused",
+    "focusedFallbackRecords": 5,
+    "defaultTokens": 8000,
+    "preserveStablePrefix": true,
+    "compactionAuto": false,
+    "pricing": "not configured (no cost computed; token counts only)"
+  },
+  "caps": {
+    "maxPromptTokens": 1500000,
+    "maxCompletionTokens": 60000,
+    "maxRequests": 60
+  },
+  "auth": {
+    "source": "opencode auth export (integration=opendesign)"
+  },
+  "tasks": [
+    {
+      "id": "release-audit",
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "ok": true,
+          "sessionID": "ses_d5ce6ac50ffea7bLyWgkLCT7qz",
+          "provider": {
+            "requests": 7,
+            "mainRequests": 6,
+            "auxRequests": 1,
+            "promptTokens": 133471,
+            "completionTokens": 722,
+            "cachedTokens": 107136,
+            "freshPromptTokens": 26335,
+            "cacheHitRatio": 0.803,
+            "reasoningTokens": 272,
+            "mainPromptTokens": 132943,
+            "mainCompletionTokens": 606,
+            "mainCachedTokens": 106624,
+            "mainReasoningTokens": 164,
+            "mainPromptChars": 463739,
+            "peakPromptChars": 96968,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 23971,
+              "assistantChars": 253,
+              "assistantText": "- **Release code:** `ORBIT-7421` (release-notes.md, line 240)\n- **Deploy command:** `./scripts/deploy.sh --region eu-west --canary` (release-notes.md, line 242)\n- **Module highlights:** alpha, bravo, charlie, delta, echo (module-changelog.log, line 270)",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 12691,
+              "assistantChars": 261,
+              "assistantText": "- **Deploy region `eu-west` is a primary.**\n- **eu-west:** primary, endpoint `https://eu-west.api.example.internal`\n- **us-east:** replica, endpoint `https://us-east.api.example.internal`\n- **ap-south:** replica, endpoint `https://ap-south.api.example.internal`",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 11668,
+              "assistantChars": 130,
+              "assistantText": "- Release code: `ORBIT-7421`\n- Fifth module highlight: `echo`\n- Primary region: `eu-west` (`https://eu-west.api.example.internal`)",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered release code + deploy + highlights",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered region role + endpoints",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled release code + echo + primary",
+              "ok": true
+            }
+          ],
+          "engine": null
+        },
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "sessionID": "ses_d5ce5f61effeWkA42vl00lgP7J",
+          "provider": {
+            "requests": 17,
+            "mainRequests": 15,
+            "auxRequests": 2,
+            "promptTokens": 125124,
+            "completionTokens": 2680,
+            "cachedTokens": 63232,
+            "freshPromptTokens": 61892,
+            "cacheHitRatio": 0.505,
+            "reasoningTokens": 1587,
+            "mainPromptTokens": 124596,
+            "mainCompletionTokens": 2520,
+            "mainCachedTokens": 62720,
+            "mainReasoningTokens": 1435,
+            "mainPromptChars": 345392,
+            "peakPromptChars": 72791,
+            "compressedNoteRequests": 7,
+            "memoryBlockRequests": 5,
+            "memoryToolsExposed": true,
+            "rejectedRequests": 0,
+            "errors": [
+              {
+                "n": -1,
+                "status": 502,
+                "error": "AggregateError"
+              },
+              {
+                "n": 0,
+                "status": 502,
+                "error": "AggregateError"
+              },
+              {
+                "n": 1,
+                "status": 502,
+                "error": "AggregateError"
+              },
+              {
+                "n": 2,
+                "status": 502,
+                "error": "AggregateError"
+              },
+              {
+                "n": 3,
+                "status": 502,
+                "error": "AggregateError"
+              }
+            ]
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 144250,
+              "assistantChars": 150,
+              "assistantText": "Release code: **ORBIT-7421**\nDeploy command: `./scripts/deploy.sh --region eu-west --canary`\nModule highlights: **alpha, bravo, charlie, delta, echo**",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 14454,
+              "assistantChars": 220,
+              "assistantText": "Deploy region **eu-west** is a **primary**.\n\n- eu-west: https://eu-west.api.example.internal (primary)\n- us-east: https://us-east.api.example.internal (replica)\n- ap-south: https://ap-south.api.example.internal (replica)",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 11796,
+              "assistantChars": 95,
+              "assistantText": "- Release code: **ORBIT-7421**\n- Fifth module highlight: **echo**\n- Primary region: **eu-west**",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered release code + deploy + highlights",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered region role + endpoints",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled release code + echo + primary",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 15,
+              "context_compile": 15,
+              "context_over_budget": 5,
+              "idle_verify": 3,
+              "memory_tool_call": 2,
+              "memory_write": 4,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 3,
+              "request": 12,
+              "session_retry": 4,
+              "tool_output_archived": 12
+            },
+            "requests": {
+              "count": 12,
+              "inputTokens": 125124,
+              "outputTokens": 1093,
+              "reasoningTokens": 1587,
+              "cacheReadTokens": 63232,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 61892,
+              "cacheHitRatio": 0.5053546881493558,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "delta": {
+        "promptTokensPct": -6.3,
+        "mainPromptTokensPct": -6.3,
+        "completionTokensPct": 271.2,
+        "peakPromptCharsPct": -24.9,
+        "promptCharsPct": -25.5
+      }
+    },
+    {
+      "id": "incident-forensics",
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "ok": true,
+          "sessionID": "ses_d5ce35650ffem1D76gOYvSb8zg",
+          "provider": {
+            "requests": 6,
+            "mainRequests": 5,
+            "auxRequests": 1,
+            "promptTokens": 101452,
+            "completionTokens": 499,
+            "cachedTokens": 75136,
+            "freshPromptTokens": 26316,
+            "cacheHitRatio": 0.741,
+            "reasoningTokens": 283,
+            "mainPromptTokens": 100929,
+            "mainCompletionTokens": 393,
+            "mainCachedTokens": 74624,
+            "mainReasoningTokens": 184,
+            "mainPromptChars": 343600,
+            "peakPromptChars": 95049,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 15106,
+              "assistantChars": 111,
+              "assistantText": "Service A unique error code: 0xDEADBEEF\nService B stated root cause: stale certificate rotation on edge gateway",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 11586,
+              "assistantChars": 143,
+              "assistantText": "Mitigation command: `./ops/reload-edge-proxies.sh --zero-downtime`\nRoot cause (from service-b.log): stale certificate rotation on edge gateway.",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 7917,
+              "assistantChars": 107,
+              "assistantText": "The root cause was in services-b's log (`logs/service-b.log`), and service-a's error code was `0xDEADBEEF`.",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered error code + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered mitigation + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled service-b + error code",
+              "ok": true
+            }
+          ],
+          "engine": null
+        },
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "sessionID": "ses_d5ce2d2cbffeG5ApGvflFCFmEe",
+          "provider": {
+            "requests": 8,
+            "mainRequests": 7,
+            "auxRequests": 1,
+            "promptTokens": 97730,
+            "completionTokens": 1270,
+            "cachedTokens": 66944,
+            "freshPromptTokens": 30786,
+            "cacheHitRatio": 0.685,
+            "reasoningTokens": 765,
+            "mainPromptTokens": 97207,
+            "mainCompletionTokens": 1108,
+            "mainCachedTokens": 66432,
+            "mainReasoningTokens": 611,
+            "mainPromptChars": 273487,
+            "peakPromptChars": 76736,
+            "compressedNoteRequests": 4,
+            "memoryBlockRequests": 5,
+            "memoryToolsExposed": true,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 20005,
+              "assistantChars": 99,
+              "assistantText": "service-a error code: `0xDEADBEEF`\nservice-b root cause: stale certificate rotation on edge gateway",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 22973,
+              "assistantChars": 121,
+              "assistantText": "Mitigation command: `./ops/reload-edge-proxies.sh --zero-downtime`\nRoot cause: stale certificate rotation on edge gateway",
+              "stderrTail": ""
+            },
+            {
+              "turn": 3,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 8792,
+              "assistantChars": 84,
+              "assistantText": "The root cause was in `logs/service-b.log`; service-a’s error code was `0xDEADBEEF`.",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 answered error code + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn2 answered mitigation + root cause",
+              "ok": true
+            },
+            {
+              "name": "turn3 recalled service-b + error code",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 7,
+              "context_compile": 7,
+              "context_over_budget": 4,
+              "idle_verify": 3,
+              "memory_tool_call": 2,
+              "memory_write": 3,
+              "prompt_journaled": 3,
+              "prompt_optimizer_findings": 3,
+              "request": 8,
+              "tool_output_archived": 5
+            },
+            "requests": {
+              "count": 8,
+              "inputTokens": 97730,
+              "outputTokens": 505,
+              "reasoningTokens": 765,
+              "cacheReadTokens": 66944,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 30786,
+              "cacheHitRatio": 0.6849892561137829,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "delta": {
+        "promptTokensPct": -3.7,
+        "mainPromptTokensPct": -3.7,
+        "completionTokensPct": 154.5,
+        "peakPromptCharsPct": -19.3,
+        "promptCharsPct": -20.4
+      }
+    }
+  ],
+  "totals": {
+    "baseline": {
+      "promptTokens": 234923,
+      "completionTokens": 1221,
+      "totalTokens": 236144,
+      "cachedTokens": 182272,
+      "freshPromptTokens": 52651,
+      "cacheHitRatio": 0.776,
+      "reasoningTokens": 555,
+      "requests": 13,
+      "mainRequests": 11,
+      "mainPromptChars": 807339,
+      "peakPromptChars": 96968
+    },
+    "plugin": {
+      "promptTokens": 222854,
+      "completionTokens": 3950,
+      "totalTokens": 226804,
+      "cachedTokens": 130176,
+      "freshPromptTokens": 92678,
+      "cacheHitRatio": 0.584,
+      "reasoningTokens": 2352,
+      "requests": 25,
+      "mainRequests": 22,
+      "mainPromptChars": 618879,
+      "peakPromptChars": 76736
+    },
+    "delta": {
+      "promptTokensPct": -5.1,
+      "completionTokensPct": 223.5,
+      "totalTokensPct": -4,
+      "freshPromptTokensPct": 76,
+      "cachedTokensPct": -28.6
+    },
+    "engineRecorded": {
+      "promptTokens": 222854,
+      "completionTokens": 3950,
+      "outputTokens": 1598,
+      "reasoningTokens": 2352,
+      "cachedTokens": 130176,
+      "requests": 20
+    },
+    "budgetUsed": {
+      "promptTokens": 457777,
+      "completionTokens": 5171,
+      "requests": 33
+    }
+  },
+  "ok": false,
+  "taskChecksOk": true
+}

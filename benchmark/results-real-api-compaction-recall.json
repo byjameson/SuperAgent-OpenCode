@@ -1,0 +1,501 @@
+{
+  "generatedAt": "2026-12-23T20:21:10.046Z",
+  "provider": "opendesign",
+  "model": "deepseek-v4.1-flash-1214",
+  "profile": "cache-stable",
+  "settings": {
+    "keepRecentMessages": 4,
+    "toolOutputRecentWindow": 1,
+    "compressedToolPreviewChars": 200,
+    "cacheStableBatchMessages": 4,
+    "autoRetrieveLimit": 8,
+    "taskSelection": "focused",
+    "configPreset": null,
+    "arms": "per-task",
+    "pluginAllUsesTaskSelection": "all",
+    "focusedFallbackRecords": 5,
+    "defaultTokens": 8000,
+    "preserveStablePrefix": true,
+    "compactionAuto": false,
+    "pricing": "not configured (no cost computed; token counts only)"
+  },
+  "caps": {
+    "maxPromptTokens": 1500000,
+    "maxCompletionTokens": 60000,
+    "maxRequests": 60
+  },
+  "auth": {
+    "source": "opencode auth export (integration=opendesign)"
+  },
+  "tasks": [
+    {
+      "id": "compaction-recall",
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "ok": true,
+          "taskSelection": "n/a",
+          "sessionID": "ses_d5b6f5baeffeGLowPKcbs0SEGe",
+          "sessionIds": [
+            "ses_d5b6f5baeffeGLowPKcbs0SEGe"
+          ],
+          "removedFilesAfterTurn": 1,
+          "expectedFailure": true,
+          "provider": {
+            "requests": 49,
+            "mainRequests": 46,
+            "auxRequests": 3,
+            "promptTokens": 384875,
+            "completionTokens": 10013,
+            "cachedTokens": 341632,
+            "freshPromptTokens": 43243,
+            "cacheHitRatio": 0.888,
+            "reasoningTokens": 3928,
+            "mainPromptTokens": 374842,
+            "mainCompletionTokens": 8638,
+            "mainCachedTokens": 340864,
+            "mainReasoningTokens": 3123,
+            "mainPromptChars": 938718,
+            "peakPromptChars": 27996,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "memoryCoreExposed": false,
+            "coldStartMemoryTools": [],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": []
+              },
+              {
+                "n": 1,
+                "tools": []
+              },
+              {
+                "n": 2,
+                "tools": []
+              },
+              {
+                "n": 3,
+                "tools": []
+              },
+              {
+                "n": 4,
+                "tools": []
+              },
+              {
+                "n": 5,
+                "tools": []
+              },
+              {
+                "n": 6,
+                "tools": []
+              },
+              {
+                "n": 7,
+                "tools": []
+              },
+              {
+                "n": 8,
+                "tools": []
+              },
+              {
+                "n": 9,
+                "tools": []
+              },
+              {
+                "n": 10,
+                "tools": []
+              },
+              {
+                "n": 11,
+                "tools": []
+              },
+              {
+                "n": 12,
+                "tools": []
+              },
+              {
+                "n": 13,
+                "tools": []
+              },
+              {
+                "n": 14,
+                "tools": []
+              },
+              {
+                "n": 15,
+                "tools": []
+              },
+              {
+                "n": 17,
+                "tools": []
+              },
+              {
+                "n": 16,
+                "tools": []
+              },
+              {
+                "n": 18,
+                "tools": []
+              },
+              {
+                "n": 19,
+                "tools": []
+              },
+              {
+                "n": 20,
+                "tools": []
+              },
+              {
+                "n": 21,
+                "tools": []
+              },
+              {
+                "n": 22,
+                "tools": []
+              },
+              {
+                "n": 23,
+                "tools": []
+              },
+              {
+                "n": 24,
+                "tools": []
+              },
+              {
+                "n": 25,
+                "tools": []
+              },
+              {
+                "n": 27,
+                "tools": []
+              },
+              {
+                "n": 26,
+                "tools": []
+              },
+              {
+                "n": 28,
+                "tools": []
+              },
+              {
+                "n": 29,
+                "tools": []
+              },
+              {
+                "n": 30,
+                "tools": []
+              },
+              {
+                "n": 31,
+                "tools": []
+              },
+              {
+                "n": 32,
+                "tools": []
+              },
+              {
+                "n": 33,
+                "tools": []
+              },
+              {
+                "n": 34,
+                "tools": []
+              },
+              {
+                "n": 35,
+                "tools": []
+              },
+              {
+                "n": 36,
+                "tools": []
+              },
+              {
+                "n": 37,
+                "tools": []
+              },
+              {
+                "n": 38,
+                "tools": []
+              },
+              {
+                "n": 39,
+                "tools": []
+              },
+              {
+                "n": 40,
+                "tools": []
+              },
+              {
+                "n": 41,
+                "tools": []
+              },
+              {
+                "n": 42,
+                "tools": []
+              },
+              {
+                "n": 43,
+                "tools": []
+              },
+              {
+                "n": 44,
+                "tools": []
+              },
+              {
+                "n": 45,
+                "tools": []
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 100813,
+              "freshSession": true,
+              "sessionID": "ses_d5b6f5baeffeGLowPKcbs0SEGe",
+              "assistantChars": 4,
+              "assistantText": "DONE",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 5662,
+              "freshSession": false,
+              "sessionID": "ses_d5b6f5baeffeGLowPKcbs0SEGe",
+              "assistantChars": 20,
+              "assistantText": "COMPACTION-CODE-7319",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 read big.txt",
+              "ok": true
+            },
+            {
+              "name": "turn2 recovered line-100 code after compaction and file deletion",
+              "ok": true
+            }
+          ],
+          "engine": null
+        },
+        "plugin": {
+          "arm": "plugin",
+          "ok": true,
+          "taskSelection": "focused",
+          "sessionID": "ses_d5b6db582ffet9ionDc1IN7Gr4",
+          "sessionIds": [
+            "ses_d5b6db582ffet9ionDc1IN7Gr4"
+          ],
+          "removedFilesAfterTurn": 1,
+          "provider": {
+            "requests": 6,
+            "mainRequests": 5,
+            "auxRequests": 1,
+            "promptTokens": 33761,
+            "completionTokens": 571,
+            "cachedTokens": 21120,
+            "freshPromptTokens": 12641,
+            "cacheHitRatio": 0.626,
+            "reasoningTokens": 328,
+            "mainPromptTokens": 33270,
+            "mainCompletionTokens": 443,
+            "mainCachedTokens": 20736,
+            "mainReasoningTokens": 207,
+            "mainPromptChars": 59351,
+            "peakPromptChars": 17551,
+            "compressedNoteRequests": 0,
+            "memoryBlockRequests": 0,
+            "memoryToolsExposed": false,
+            "memoryCoreExposed": true,
+            "coldStartMemoryTools": [
+              "memory"
+            ],
+            "memoryToolsByMainRequest": [
+              {
+                "n": 0,
+                "tools": [
+                  "memory"
+                ]
+              },
+              {
+                "n": 1,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 2,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 3,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              },
+              {
+                "n": 4,
+                "tools": [
+                  "memory",
+                  "memory_search",
+                  "history"
+                ]
+              }
+            ],
+            "failedRequests": 0,
+            "rejectedRequests": 0,
+            "errors": []
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 12066,
+              "freshSession": true,
+              "sessionID": "ses_d5b6db582ffet9ionDc1IN7Gr4",
+              "assistantChars": 4,
+              "assistantText": "DONE",
+              "stderrTail": ""
+            },
+            {
+              "turn": 2,
+              "status": 0,
+              "signal": null,
+              "elapsedMs": 9253,
+              "freshSession": false,
+              "sessionID": "ses_d5b6db582ffet9ionDc1IN7Gr4",
+              "assistantChars": 20,
+              "assistantText": "COMPACTION-CODE-7319",
+              "stderrTail": ""
+            }
+          ],
+          "checks": [
+            {
+              "name": "turn1 read big.txt",
+              "ok": true
+            },
+            {
+              "name": "turn2 recovered line-100 code after compaction and file deletion",
+              "ok": true
+            },
+            {
+              "name": "plugin compaction made no summary LLM request (aux <= 1 title)",
+              "ok": true
+            }
+          ],
+          "engine": {
+            "events": {
+              "auto_retrieval": 7,
+              "compaction_replaced": 2,
+              "context_compile": 5,
+              "context_over_budget": 2,
+              "idle_verify": 2,
+              "memory_tool_call": 2,
+              "prompt_journaled": 2,
+              "prompt_optimizer_findings": 2,
+              "request": 6,
+              "tool_output_archived": 3
+            },
+            "requests": {
+              "count": 6,
+              "inputTokens": 33761,
+              "outputTokens": 243,
+              "reasoningTokens": 328,
+              "cacheReadTokens": 21120,
+              "cacheWriteTokens": 0,
+              "uncachedInputTokens": 12641,
+              "cacheHitRatio": 0.6255738870294126,
+              "costUsd": null,
+              "costKnownForRequests": 0
+            }
+          }
+        }
+      },
+      "deltas": {
+        "plugin_vs_baseline": {
+          "promptTokensPct": -91.2,
+          "mainPromptTokensPct": -91.1,
+          "completionTokensPct": -94.3,
+          "peakPromptCharsPct": -37.3,
+          "promptCharsPct": -93.7
+        }
+      },
+      "delta": {
+        "promptTokensPct": -91.2,
+        "mainPromptTokensPct": -91.1,
+        "completionTokensPct": -94.3,
+        "peakPromptCharsPct": -37.3,
+        "promptCharsPct": -93.7
+      }
+    }
+  ],
+  "totals": {
+    "baseline": {
+      "promptTokens": 384875,
+      "completionTokens": 10013,
+      "totalTokens": 394888,
+      "cachedTokens": 341632,
+      "freshPromptTokens": 43243,
+      "cacheHitRatio": 0.888,
+      "reasoningTokens": 3928,
+      "requests": 49,
+      "mainRequests": 46,
+      "mainPromptChars": 938718,
+      "peakPromptChars": 27996
+    },
+    "plugin": {
+      "promptTokens": 33761,
+      "completionTokens": 571,
+      "totalTokens": 34332,
+      "cachedTokens": 21120,
+      "freshPromptTokens": 12641,
+      "cacheHitRatio": 0.626,
+      "reasoningTokens": 328,
+      "requests": 6,
+      "mainRequests": 5,
+      "mainPromptChars": 59351,
+      "peakPromptChars": 17551
+    },
+    "delta": {
+      "promptTokensPct": -91.2,
+      "completionTokensPct": -94.3,
+      "totalTokensPct": -91.3,
+      "freshPromptTokensPct": -70.8,
+      "cachedTokensPct": -93.8
+    },
+    "engineRecorded": {
+      "promptTokens": 33761,
+      "completionTokens": 571,
+      "outputTokens": 243,
+      "reasoningTokens": 328,
+      "cachedTokens": 21120,
+      "requests": 6
+    },
+    "budgetUsed": {
+      "promptTokens": 418636,
+      "completionTokens": 10584,
+      "requests": 55
+    }
+  },
+  "ok": true,
+  "taskChecksOk": true
+}
