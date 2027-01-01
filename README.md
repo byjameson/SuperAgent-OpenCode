@@ -3,11 +3,23 @@
 **A 2027 gift to humanity by Gökhan Çava.**
 
 [![npm](https://img.shields.io/npm/v/superagent-opencode.svg)](https://www.npmjs.com/package/superagent-opencode)
+[![npm (DSH)](https://img.shields.io/npm/v/superagent-dsh.svg?label=superagent-dsh)](https://www.npmjs.com/package/superagent-dsh)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
 [![OpenCode](https://img.shields.io/badge/OpenCode-2.5.1%20%7C%202.6.7%20%7C%202.7.0-blue.svg)](docs/INSTALL.md)
 
-Local-first memory, lossless archive, and cache-stable context compilation for coding agents. This repository is the **OpenCode plugin** plus the shared core and Codex/Claude adapters; the standalone harness plugins are published at [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH), [byjameson/SuperAgent-Codex](https://github.com/byjameson/SuperAgent-Codex), and [byjameson/SuperAgent-Claude](https://github.com/byjameson/SuperAgent-Claude).
+![SuperAgent 10-second rejected-request recovery demo](docs/demo-rejection-recovery.svg)
+
+Local-first memory, lossless archive, and cache-stable context compilation for coding agents.
+
+**Two primary platforms, one engine — both first-class:**
+
+| Platform | Package | Install |
+|---|---|---|
+| **OpenCode** | `superagent-opencode` | `opencode plugin add superagent-opencode` |
+| **DeepSeek Harness** | `superagent-dsh` | `dsh plugin add superagent-dsh@0.1.11` |
+
+Standalone supporting plugins: [SuperAgent-Codex](https://github.com/byjameson/SuperAgent-Codex) and [SuperAgent-Claude](https://github.com/byjameson/SuperAgent-Claude). This repository carries the shared core, the OpenCode plugin, and the Codex/Claude/DSH adapters.
 
 **No second LLM. No embeddings. No network calls. No telemetry. Zero runtime dependencies.** The main agent decides what is worth remembering; SuperAgent archives everything losslessly and keeps the outgoing request small, bounded, and cache-friendly.
 
@@ -24,7 +36,7 @@ Coding agents burn most of their context on old tool outputs, repeated file read
 - **Deterministic compaction replacement.** When OpenCode asks to compact, the plugin reconstructs a structured summary from memory, recent prompts, archive notes, and open issues - **zero summary LLM calls**.
 - **Proactive compaction guard.** While active, the plugin tracks raw archived history growth since the last compaction and asks OpenCode to compact when it crosses configurable thresholds (`compaction.proactive*`), preventing the "disable the plugin on a huge old session → provider 400" footgun.
 - **`/memory` TUI status screen.** The TUI part registers `/memory` (and `superagent` alias) and shows memory counts, archive size, requests, cache hit, tokens, cost, compaction events, and the last compile plan from a lightweight status snapshot (no DB access in the TUI process).
-- **Harness-agnostic core.** OpenCode is the primary target; Codex and Claude Code (MCP + lifecycle hooks) and DeepSeek Harness (Cordis plugin) adapters live separately.
+- **Two primary targets, same engine.** OpenCode and DeepSeek Harness are both first-class primary plugins; Codex and Claude Code adapters (MCP + lifecycle hooks) live separately. DSH is a native Cordis plugin with `tools/post-execute` compression and `systemPrompt.context` memory injection; OpenCode adds request-time compilation, deterministic compaction replacement, proactive compaction, and `/memory`.
 
 ```text
 OpenCode request
@@ -81,9 +93,15 @@ export { default } from "<ABSOLUTE-PATH-TO>/SuperAgent/src/adapters/opencode/ind
 
 Start OpenCode in that project. For a global install, place the same bridge in `~/.config/opencode/plugins/superagent/index.ts` (on Windows `C:\Users\<you>\.config\opencode\plugins\...`). Full instructions, configuration, and uninstall steps: [`docs/INSTALL.md`](docs/INSTALL.md).
 
-### DeepSeek Harness plugin
+### DeepSeek Harness plugin (primary)
 
-The standalone DSH plugin lives in its own repository: [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH). It exposes the same `memory`, `memory_search`, and `history` tools as a Cordis plugin (`superagent-dsh`) and injects the project memory block through `systemPrompt.context`. It is listed in the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) catalog (`memory` category).
+The standalone DSH plugin lives in its own repository: [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH). It exposes the same `memory`, `memory_search`, and `history` tools as a Cordis plugin (`superagent-dsh`), compresses large tool outputs in-flight via `tools/post-execute`, and injects the project memory block through `systemPrompt.context`. It is listed in the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) catalog (`memory` category).
+
+```sh
+npx superagent-dsh                      # one-command installer
+# or:
+dsh plugin add superagent-dsh@0.1.11
+```
 
 ### Codex plugin (OpenAI)
 
@@ -251,8 +269,17 @@ benchmark/                 offline/task-focus/perf/real-API A/B, multi-rep/task-
 docs/                      architecture, install, benchmarks, testing, known limitations, rollback
 ```
 
+## Early users & feedback
+
+SuperAgent is early. If you try it on OpenCode or DeepSeek Harness, please share what happened — a real session, a benchmark, a bug, or a missing feature. These reports are what turn the measured tests into social proof and shape the roadmap.
+
+- **[Share a usage report](https://github.com/byjameson/SuperAgent-OpenCode/issues/new?template=usage_report.yml)** (harness, version, what worked, what broke)
+- **[Open an issue for a bug or feature](https://github.com/byjameson/SuperAgent-OpenCode/issues)** (check `docs/KNOWN_LIMITATIONS.md` first)
+- If SuperAgent saved a session or a request for you, **star the repo** so other OpenCode/DSH users can find it.
+
 ## Documentation
 
+- [`docs/DEMO.md`](docs/DEMO.md) - 10-second rejected-request recovery demo and repro commands
 - [`docs/INSTALL.md`](docs/INSTALL.md) - install, configuration, CLI, disable/uninstall
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) - engine design and data model
 - [`docs/BENCHMARK_REAL_API.md`](docs/BENCHMARK_REAL_API.md) - real-API methodology and full results
@@ -264,6 +291,7 @@ docs/                      architecture, install, benchmarks, testing, known lim
 - [`docs/DSH_LIVE_E2E.md`](docs/DSH_LIVE_E2E.md) - live DeepSeek Harness 0.4 E2E with a real model
 - [`docs/CLAUDE_LIVE_E2E.md`](docs/CLAUDE_LIVE_E2E.md) - live Claude Code 2.1.358 E2E with a real model
 - [`docs/BENCHMARK_REJECTION_RECOVERY.md`](docs/BENCHMARK_REJECTION_RECOVERY.md) - rejected-request recovery measurement
+- [`docs/EVIDENCE_SUMMARY.md`](docs/EVIDENCE_SUMMARY.md) - all rejected-request runs, raw JSON links, and what is not yet proven
 - [`docs/BENCHMARK_NATIVE_COMPACTION.md`](docs/BENCHMARK_NATIVE_COMPACTION.md) - fair A/B vs OpenCode built-in compaction (native summary LLM)
 - [`docs/BENCHMARK_DSH_REJECTION_RECOVERY.md`](docs/BENCHMARK_DSH_REJECTION_RECOVERY.md) - DSH rejected-request recovery A/B (native overflow recovery vs SuperAgent-DSH)
 - [`docs/TESTING.md`](docs/TESTING.md) - test suites and how to run them

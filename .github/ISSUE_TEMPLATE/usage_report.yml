@@ -1,0 +1,57 @@
+name: Usage report / early user feedback
+description: Share a real SuperAgent session, benchmark, or integration result.
+title: "[usage] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying SuperAgent! Real usage reports become the social proof and roadmap input for the project. Please do not paste API keys or secrets.
+  - type: dropdown
+    id: harness
+    attributes:
+      label: Harness / platform
+      options:
+        - OpenCode
+        - DeepSeek Harness (dsh)
+        - Codex
+        - Claude Code
+        - Other / shared core
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package and version
+      placeholder: "superagent-opencode 0.2.12 / superagent-dsh 0.1.11 / OS + harness version"
+    validations:
+      required: false
+  - type: textarea
+    id: use_case
+    attributes:
+      label: What were you doing?
+      description: Task, session length, model/provider, why context or memory mattered.
+      placeholder: "Long refactor session on OpenCode 2.7 with ..."
+    validations:
+      required: true
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked?
+      description: Did it save tokens, prevent a rejection, recover a detail, or help across sessions?
+      placeholder: "Recovered a deleted file detail with history; peak request stayed under ..."
+    validations:
+      required: false
+  - type: textarea
+    id: broke
+    attributes:
+      label: What broke or felt rough?
+      description: Bugs, confusing setup steps, missing docs, or misleading expectations.
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / links (redacted)
+      description: Optional benchmark output, screenshots, or links. Remove secrets first.
+    validations:
+      required: false

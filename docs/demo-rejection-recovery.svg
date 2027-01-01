@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">SuperAgent rejected-request recovery demo</title>
+  <desc id="desc">A 10-second visual: without SuperAgent a provider rejects a 43,310-character request with HTTP 400 context_length_exceeded and the deleted detail is lost. With SuperAgent the requests are archived in-flight, the files are deleted, and history retrieves RED-9042 with 4/4 checks and 0 provider rejections.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#08101f"/>
+      <stop offset="0.55" stop-color="#0d1630"/>
+      <stop offset="1" stop-color="#111a36"/>
+    </linearGradient>
+    <linearGradient id="bad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1622"/>
+      <stop offset="1" stop-color="#171225"/>
+    </linearGradient>
+    <linearGradient id="good" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d2a2a"/>
+      <stop offset="1" stop-color="#0d1c2b"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+      .sans { font-family: Inter, Segoe UI, Arial, sans-serif; }
+      .scan { animation: scan 10s linear infinite; }
+      .blink { animation: blink 1.4s steps(2, start) infinite; }
+      .pulse-bad { animation: pulseBad 10s ease-in-out infinite; }
+      .pulse-good { animation: pulseGood 10s ease-in-out infinite; }
+      @keyframes scan { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: .55; } 88% { opacity: .55; } 100% { transform: translateY(410px); opacity: 0; } }
+      @keyframes blink { 0%, 45% { opacity: 1; } 50%, 100% { opacity: .2; } }
+      @keyframes pulseBad { 0%, 42% { stroke: #ff5d7a; stroke-opacity: .85; } 55%, 100% { stroke: #ff5d7a; stroke-opacity: .35; } }
+      @keyframes pulseGood { 0%, 42% { stroke: #5ff2bf; stroke-opacity: .35; } 55%, 100% { stroke: #5ff2bf; stroke-opacity: .95; } }
+    </style>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="1080" cy="40" r="220" fill="#5ff2bf" opacity="0.04"/>
+  <circle cx="120" cy="640" r="260" fill="#ff5d7a" opacity="0.04"/>
+
+  <g class="sans">
+    <text x="60" y="62" fill="#f4f7ff" font-size="34" font-weight="800">SuperAgent: 0 provider rejections</text>
+    <text x="60" y="94" fill="#9fb0d4" font-size="16">Two primary plugins: OpenCode + DeepSeek Harness · one local-first engine</text>
+    <text x="1140" y="58" text-anchor="end" fill="#5ff2bf" font-size="13" class="mono">LIVE PROVIDER · 42,000-CHAR CAP</text>
+    <circle cx="1120" cy="84" r="4" fill="#5ff2bf" class="blink"/>
+    <text x="1140" y="88" text-anchor="end" fill="#7f92b8" font-size="12" class="mono">10-second demo</text>
+  </g>
+
+  <!-- Baseline panel -->
+  <rect x="60" y="135" width="520" height="360" rx="18" fill="url(#bad)" stroke="#ff5d7a" stroke-width="2" class="pulse-bad"/>
+  <rect x="60" y="135" width="520" height="48" rx="18" fill="#ff5d7a" opacity="0.10"/>
+  <text x="86" y="166" fill="#ff8fa5" font-size="17" font-weight="700" class="sans">WITHOUT SUPERAGENT</text>
+  <text x="554" y="166" text-anchor="end" fill="#ff8fa5" font-size="12" class="mono">stock harness</text>
+  <g class="mono" font-size="14">
+    <text x="86" y="220" fill="#d9e2f7">$ read data/log-a.txt</text>
+    <text x="554" y="220" text-anchor="end" fill="#7ee7c2">turn 1 ✓ DONE_A</text>
+    <text x="86" y="254" fill="#d9e2f7">$ read data/log-b.txt</text>
+    <text x="554" y="254" text-anchor="end" fill="#ff8fa5">turn 2 ✕ aborted</text>
+    <rect x="80" y="274" width="480" height="66" rx="10" fill="#401a2a" opacity="0.72"/>
+    <text x="96" y="300" fill="#ffb3c1">request 43,310 chars &gt; 42,000 limit</text>
+    <text x="96" y="324" fill="#ff6f8b" font-weight="700">HTTP 400 context_length_exceeded</text>
+    <text x="86" y="374" fill="#ffb3c1">run aborted at turn 2 — 1/4 checks</text>
+    <text x="86" y="408" fill="#ffb3c1">files deleted → RED-9042 lost</text>
+    <text x="86" y="462" fill="#7f92b8">No lossless archive to recover from.</text>
+  </g>
+
+  <!-- SuperAgent panel -->
+  <rect x="620" y="135" width="520" height="360" rx="18" fill="url(#good)" stroke="#5ff2bf" stroke-width="2" class="pulse-good"/>
+  <rect x="620" y="135" width="520" height="48" rx="18" fill="#5ff2bf" opacity="0.09"/>
+  <text x="646" y="166" fill="#8ff7d5" font-size="17" font-weight="700" class="sans">WITH SUPERAGENT</text>
+  <text x="1114" y="166" text-anchor="end" fill="#8ff7d5" font-size="12" class="mono">OpenCode + DSH</text>
+  <g class="mono" font-size="14">
+    <text x="646" y="216" fill="#d9e2f7">turn 1  read log-a → archive note</text>
+    <text x="1114" y="216" text-anchor="end" fill="#7ee7c2">✓</text>
+    <text x="646" y="246" fill="#d9e2f7">turn 2  read log-b → archive note</text>
+    <text x="1114" y="246" text-anchor="end" fill="#7ee7c2">✓</text>
+    <text x="646" y="276" fill="#d9e2f7">turn 3  read log-c → archive note</text>
+    <text x="1114" y="276" text-anchor="end" fill="#7ee7c2">✓</text>
+    <text x="646" y="306" fill="#ffd27a">files deleted from disk</text>
+    <text x="646" y="336" fill="#d9e2f7">turn 4  history retrieve → RED-9042</text>
+    <text x="1114" y="336" text-anchor="end" fill="#7ee7c2">✓</text>
+    <rect x="640" y="356" width="480" height="54" rx="10" fill="#0c3834" opacity="0.8"/>
+    <text x="656" y="380" fill="#8ff7d5" font-weight="700">4/4 checks · 0 provider rejections</text>
+    <text x="656" y="400" fill="#9fe9d1">exact original recovered from local SQLite/FTS5</text>
+    <text x="646" y="452" fill="#7f92b8">No second LLM. No API keys. No telemetry.</text>
+  </g>
+
+  <!-- scanning highlight -->
+  <rect x="60" y="485" width="1080" height="3" fill="#8fb4ff" opacity="0.12" class="scan"/>
+
+  <!-- stats strip -->
+  <g class="sans" font-size="14">
+    <rect x="60" y="520" width="520" height="68" rx="12" fill="#101a34" stroke="#26345a"/>
+    <text x="82" y="548" fill="#9fb0d4">OpenCode live test</text>
+    <text x="82" y="572" fill="#f4f7ff" font-weight="700">4/4 vs baseline 1/4 · 0 rejections</text>
+    <text x="560" y="572" text-anchor="end" fill="#7ee7c2">recovered RED-9042</text>
+
+    <rect x="620" y="520" width="520" height="68" rx="12" fill="#101a34" stroke="#26345a"/>
+    <text x="642" y="548" fill="#9fb0d4">DeepSeek Harness 0.4 live test</text>
+    <text x="642" y="572" fill="#f4f7ff" font-weight="700">4/4 vs baseline 3/4 · 0 rejections</text>
+    <text x="1116" y="572" text-anchor="end" fill="#7ee7c2">peak 62,269 → 32,948</text>
+  </g>
+
+  <text x="60" y="630" fill="#8ff7d5" font-size="15" font-weight="700" class="sans">MIT · local-first · zero runtime deps · completely free</text>
+  <text x="1140" y="630" text-anchor="end" fill="#7f92b8" font-size="12" class="mono">opencode plugin add superagent-opencode · dsh plugin add superagent-dsh@0.1.11</text>
+  <text x="60" y="654" fill="#5d6f94" font-size="11" class="sans">A 2027 gift to humanity by Gökhan Çava · github.com/byjameson/SuperAgent-OpenCode</text>
+</svg>
