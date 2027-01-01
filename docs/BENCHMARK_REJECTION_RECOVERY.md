@@ -28,3 +28,14 @@ A controlled A/B re-run of the `archive-recall` capability task on a real model/
 - This is a **capability win under a constrained context window**: the plugin's request-time compression keeps the payload under the limit while the raw history stays lossless and retrievable.
 - It is **not an efficiency claim**: the plugin used more prompt tokens than the baseline's aborted partial run (+156.4% prompt, +353.2% completion) because it completed all turns. The fair same-turn `archive-recall-fair` comparison in `docs/BENCHMARK_REAL_API.md` is the efficiency reference.
 - The 42,000-char limit is simulated by the local proxy, not a real provider limit; single run on one provider/model. Raw evidence: `benchmark/results-real-api-archive-recall-2026-12-31.json`.
+
+## Vercel AI Gateway repeat runs (2027-01-01)
+
+The benchmark now defaults to **Vercel AI Gateway** (`https://ai-gateway.vercel.sh/v1`, model `deepseek/deepseek-v4.1-flash-1214`; key from `opencode auth export` integration `vercel` or `VERCEL_API_KEY`). Two fresh runs with the same task and simulated 42k-char cap:
+
+| Run | Baseline | SuperAgent |
+|---|---|---|
+| Vercel #1 | 1/4 — aborted turn 2, `400 context_length_exceeded` (43,684 > 42,000) | **4/4**, 0 rejections, peak 25,665 chars |
+| Vercel #2 | 2/4 — aborted turn 3, `400 context_length_exceeded` (45,941 > 42,000) | **4/4**, 0 rejections, peak 26,600 chars |
+
+Raw evidence: `benchmark/results-real-api-archive-recall-vercel-1.json`, `-vercel-2.json`; combined multi-run summary: `docs/EVIDENCE_SUMMARY.md`.

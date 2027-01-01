@@ -33,9 +33,20 @@ A live A/B test of the rejected-request scenario on **DeepSeek Harness 0.4.0-rc.
 - **Plugin:** `tools/post-execute` replaced each >20,000-char tool output with a lossless archive note (`[SuperAgent archive note] … ref:"tool:…"`), so the outgoing requests stayed below the 42,000-char cap (**0 rejections**, peak 32,948 chars). On turn 4 the model called `history search` and `history retrieve`, found `SHIPMENT LOT: RED-9042`, and replied `RED-9042` (**4/4 checks**).
 - Token cost is not the headline: the plugin made 13 proxy requests vs baseline's 10 and used **+4.7% prompt tokens** because it completed all four turns with history lookups; completion tokens were **−47.4%**. The consistent wins are **0 rejections, 4/4 correctness, lossless retrieval after file deletion, and a 47.1% lower peak request size**.
 
+## Vercel AI Gateway repeat runs (2027-01-01)
+
+Because the OpenDesign workspace later returned `402 insufficient_balance`, the DSH benchmark script now defaults to **Vercel AI Gateway** (`https://ai-gateway.vercel.sh/v1`, model `deepseek/deepseek-v4.1-flash-1214`; key read from `opencode auth export` integration `vercel` or `VERCEL_API_KEY`). Two fresh runs:
+
+| Run | Checks (baseline) | Provider rejections (baseline) | Peak chars (baseline) | Checks (plugin) | Rejections (plugin) | Peak chars (plugin) |
+|---|---:|---:|---:|---:|---:|---:|
+| Vercel #1 | 3/4 | 1 | 62,139 | **4/4** | **0** | 30,398 |
+| Vercel #2 | 3/4 | 1 | 61,794 | **4/4** | **0** | 30,675 |
+
+Across the 3 DSH runs total (2 Vercel + 1 OpenDesign): baseline **0/3** full success (7/15 checks, 4 total rejections); SuperAgent-DSH **3/3** full success (12/12 checks, 0 rejections). Raw evidence: `benchmark/results-dsh-rejection-recovery-vercel-1.json`, `-vercel-2.json`.
+
 ## Caveats
 
-- Single run, one provider/model, synthetic 26 KB log files, simulated 42,000-char provider limit.
-- Baseline was not a strawman: DSH's native overflow recovery actually pruned/compacted and completed turns 1–3 after two provider rejections; it failed only the final lossless-recall check because stock DSH has no `history` tool.
+- Small repeat count, one provider/model family (DeepSeek V4.1 Flash 1214 through Vercel AI Gateway / OpenDesign), synthetic 26 KB log files, simulated 42,000-char provider limit.
+- Baseline was not a strawman: DSH's native overflow recovery actually pruned/compacted and completed turns 1–3 after its provider rejection; it failed only the final lossless-recall check because stock DSH has no `history` tool.
 - SuperAgent-DSH does not rewrite older history or replace DSH compaction; it compresses large tool outputs at `tools/post-execute` and keeps originals in the local lossless archive.
-- Raw evidence: `benchmark/results-dsh-rejection-recovery.json`.
+- Raw evidence: `benchmark/results-dsh-rejection-recovery.json` (OpenDesign) and `benchmark/results-dsh-rejection-recovery-vercel-{1,2}.json` (Vercel); summary in `docs/EVIDENCE_SUMMARY.md`.

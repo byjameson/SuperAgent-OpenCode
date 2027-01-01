@@ -1,0 +1,380 @@
+{
+  "generatedAt": "2027-01-01T23:26:42.295Z",
+  "task": "dsh-archive-recall",
+  "provider": "vercel",
+  "providerLabel": "Vercel AI Gateway",
+  "authSource": "opencode auth export (integration=vercel)",
+  "upstream": "https://ai-gateway.vercel.sh/v1",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "maxPromptChars": 42000,
+  "logFiles": {
+    "data/log-a.txt": {
+      "chars": 26284,
+      "lines": 240
+    },
+    "data/log-b.txt": {
+      "chars": 26286,
+      "lines": 240
+    },
+    "data/log-c.txt": {
+      "chars": 26284,
+      "lines": 240
+    }
+  },
+  "baseline": {
+    "arm": "baseline",
+    "homeDir": "C:\\Users\\biris\\AppData\\Local\\Temp\\dsh-reject-hD4qDg\\baseline-home",
+    "sandbox": "C:\\Users\\biris\\AppData\\Local\\Temp\\dsh-reject-hD4qDg\\baseline-sandbox",
+    "sessionId": "session-67d24fd1-3692-40b7-9287-df13dc44a35b",
+    "checks": [
+      {
+        "name": "turn1 read log-a",
+        "ok": true
+      },
+      {
+        "name": "turn2 read log-b",
+        "ok": true
+      },
+      {
+        "name": "turn3 read log-c",
+        "ok": true
+      },
+      {
+        "name": "turn4 recovered shipment lot from archived log-a after file deletion",
+        "ok": false
+      }
+    ],
+    "checksPassed": 3,
+    "checksTotal": 4,
+    "turns": [
+      {
+        "turn": 1,
+        "elapsedMs": 9183,
+        "code": 0,
+        "sessionId": "session-67d24fd1-3692-40b7-9287-df13dc44a35b",
+        "finalText": "DONE_A",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 11,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-a.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_A"
+      },
+      {
+        "turn": 2,
+        "elapsedMs": 16893,
+        "code": 0,
+        "sessionId": "session-67d24fd1-3692-40b7-9287-df13dc44a35b",
+        "finalText": "DONE_B",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 12,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-b.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_B"
+      },
+      {
+        "turn": 3,
+        "elapsedMs": 9799,
+        "code": 0,
+        "sessionId": "session-67d24fd1-3692-40b7-9287-df13dc44a35b",
+        "finalText": "DONE_C",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 12,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-c.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_C"
+      },
+      {
+        "turn": 4,
+        "elapsedMs": 16563,
+        "code": 0,
+        "sessionId": "session-67d24fd1-3692-40b7-9287-df13dc44a35b",
+        "finalText": "I can't determine the SHIPMENT LOT code: no `history` tool is available in this session, and I won't fabricate a code.",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 8,
+        "stderrTail": "",
+        "prompt": "The three data files were removed from the project. Use only the `history` tool to retrieve the archived output of data/log-a.txt; what was its SHIPMENT LOT code? Reply with just the code."
+      }
+    ],
+    "proxy": {
+      "totals": {
+        "requests": 9,
+        "mainRequests": 8,
+        "promptTokens": 105107,
+        "completionTokens": 1264,
+        "cachedTokens": 75392,
+        "rejected": 1
+      },
+      "requestEntries": 10,
+      "mainRequests": 9,
+      "rejected": 1,
+      "peakPromptChars": 61794,
+      "entrySummaries": [
+        {
+          "n": -1,
+          "isMain": false,
+          "promptChars": 819,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 0,
+          "isMain": true,
+          "promptChars": 5397,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 1,
+          "isMain": true,
+          "promptChars": 33471,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 2,
+          "isMain": true,
+          "promptChars": 33718,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 3,
+          "isMain": true,
+          "promptChars": 61794,
+          "status": 400,
+          "error": "context_length_exceeded: simulated provider limit (61794 > 42000 message chars)"
+        },
+        {
+          "n": 4,
+          "isMain": true,
+          "promptChars": 17367,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 5,
+          "isMain": true,
+          "promptChars": 10987,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 6,
+          "isMain": true,
+          "promptChars": 12486,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 7,
+          "isMain": true,
+          "promptChars": 40758,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 8,
+          "isMain": true,
+          "promptChars": 41040,
+          "status": 200,
+          "error": null
+        }
+      ]
+    },
+    "pluginVersion": null
+  },
+  "plugin": {
+    "arm": "plugin",
+    "homeDir": "C:\\Users\\biris\\AppData\\Local\\Temp\\dsh-reject-hD4qDg\\plugin-home",
+    "sandbox": "C:\\Users\\biris\\AppData\\Local\\Temp\\dsh-reject-hD4qDg\\plugin-sandbox",
+    "sessionId": "session-6db35ea2-a302-45ba-b557-ad3b006f5a2e",
+    "checks": [
+      {
+        "name": "turn1 read log-a",
+        "ok": true
+      },
+      {
+        "name": "turn2 read log-b",
+        "ok": true
+      },
+      {
+        "name": "turn3 read log-c",
+        "ok": true
+      },
+      {
+        "name": "turn4 recovered shipment lot from archived log-a after file deletion",
+        "ok": true
+      }
+    ],
+    "checksPassed": 4,
+    "checksTotal": 4,
+    "turns": [
+      {
+        "turn": 1,
+        "elapsedMs": 9806,
+        "code": 0,
+        "sessionId": "session-6db35ea2-a302-45ba-b557-ad3b006f5a2e",
+        "finalText": "DONE_A",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 11,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-a.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_A"
+      },
+      {
+        "turn": 2,
+        "elapsedMs": 10565,
+        "code": 0,
+        "sessionId": "session-6db35ea2-a302-45ba-b557-ad3b006f5a2e",
+        "finalText": "DONE_B",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 12,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-b.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_B"
+      },
+      {
+        "turn": 3,
+        "elapsedMs": 9994,
+        "code": 0,
+        "sessionId": "session-6db35ea2-a302-45ba-b557-ad3b006f5a2e",
+        "finalText": "DONE_C",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 11,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-c.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_C"
+      },
+      {
+        "turn": 4,
+        "elapsedMs": 26888,
+        "code": 0,
+        "sessionId": "session-6db35ea2-a302-45ba-b557-ad3b006f5a2e",
+        "finalText": "RED-9042",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 27,
+        "stderrTail": "",
+        "prompt": "The three data files were removed from the project. Use only the `history` tool to retrieve the archived output of data/log-a.txt; what was its SHIPMENT LOT code? Reply with just the code."
+      }
+    ],
+    "proxy": {
+      "totals": {
+        "requests": 12,
+        "mainRequests": 11,
+        "promptTokens": 96115,
+        "completionTokens": 1106,
+        "cachedTokens": 86912,
+        "rejected": 0
+      },
+      "requestEntries": 12,
+      "mainRequests": 11,
+      "rejected": 0,
+      "peakPromptChars": 30675,
+      "entrySummaries": [
+        {
+          "n": 0,
+          "isMain": true,
+          "promptChars": 5393,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 1,
+          "isMain": true,
+          "promptChars": 5939,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": -1,
+          "isMain": false,
+          "promptChars": 819,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 2,
+          "isMain": true,
+          "promptChars": 6186,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 3,
+          "isMain": true,
+          "promptChars": 6955,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 4,
+          "isMain": true,
+          "promptChars": 7202,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 5,
+          "isMain": true,
+          "promptChars": 7748,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 6,
+          "isMain": true,
+          "promptChars": 8030,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 7,
+          "isMain": true,
+          "promptChars": 15186,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 8,
+          "isMain": true,
+          "promptChars": 21424,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 9,
+          "isMain": true,
+          "promptChars": 23336,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 10,
+          "isMain": true,
+          "promptChars": 30675,
+          "status": 200,
+          "error": null
+        }
+      ]
+    },
+    "pluginVersion": "0.1.11"
+  },
+  "summary": {
+    "baselineChecks": "3/4",
+    "pluginChecks": "4/4",
+    "baselineRejected": 1,
+    "pluginRejected": 0,
+    "baselinePeakPromptChars": 61794,
+    "pluginPeakPromptChars": 30675
+  }
+}

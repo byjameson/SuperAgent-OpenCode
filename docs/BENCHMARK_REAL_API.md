@@ -1,5 +1,7 @@
 # Real-API A/B benchmark (OpenDesign Go / DeepSeek)
 
+> **Provider update (2027-01-02):** new benchmark runs default to **Vercel AI Gateway** (`https://ai-gateway.vercel.sh/v1`, model `deepseek/deepseek-v4.1-flash-1214`, key from `opencode auth export` integration `vercel`). Historical results in this file were measured on OpenDesign Go. Vercel repeat runs are in [`EVIDENCE_SUMMARY.md`](EVIDENCE_SUMMARY.md), [`BENCHMARK_REJECTION_RECOVERY.md`](BENCHMARK_REJECTION_RECOVERY.md) and [`BENCHMARK_DSH_REJECTION_RECOVERY.md`](BENCHMARK_DSH_REJECTION_RECOVERY.md).
+
 Run on **2026-12-23** with the real **OpenDesign Go** OpenAI-compatible endpoint (`https://amr-link.open-design.ai/v1`) through **OpenCode v2.5.1** in isolated sandboxes, using the stored `opendesign` credential via `opencode auth export` (the key was passed only in the child process environment, never written to disk/results) and model **`deepseek-v4.1-flash-1214`**. One additional cross-session recall run used **`deepseek-v4.1-flash-1214`'s economy sibling `deepseek-v4.1-flash-eco`** on the same provider, and one archive-recall-fair run used the `--profile eager` configuration (`preserveStablePrefix: false`); see [Additional model and eager-profile coverage](#additional-model-and-eager-profile-coverage).
 
 For token efficiency, five valid runs plus one contaminated run were made with the same model, harness and cache-stable profile:

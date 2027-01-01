@@ -27,7 +27,7 @@ opencode plugin add superagent-opencode
 Start a session, ask it to read three large files with the `read` tool, delete the files, then ask it to recover a code from the oldest file using only `history`. Or run the scripted A/B (needs a provider key):
 
 ```sh
-npm run bench:real -- --auth-from-opencode --provider opendesign \
+npm run bench:real -- --auth-from-opencode --provider vercel \
   --tasks archive-recall --port 4400 \
   --out benchmark/results-real-api-archive-recall.json
 ```
@@ -38,7 +38,7 @@ npm run bench:real -- --auth-from-opencode --provider opendesign \
 dsh plugin add superagent-dsh@0.1.11
 ```
 
-Scripted A/B (needs `DSH_BIN` and `OPENDESIGN_API_KEY`):
+Scripted A/B (needs `DSH_BIN`; defaults to Vercel AI Gateway and reads the key from `opencode auth export` unless `VERCEL_API_KEY` is set):
 
 ```sh
 node benchmark/dsh-rejection-recovery.mjs
@@ -53,5 +53,5 @@ node benchmark/dsh-rejection-recovery.mjs
 ## Honest caveats
 
 - The 42,000-char limit is simulated by a local proxy, not a hard limit of the upstream provider.
-- Current results are single-run on one provider/model for DSH and one current-default run for OpenCode (plus raised-cap repeats); see [`EVIDENCE_SUMMARY.md`](EVIDENCE_SUMMARY.md) for the full breakdown and limits.
-- Synthetic 26 KB log files, not a multi-hour real repository session. Independent replication is still needed.
+- Current Vercel results are 2 runs for OpenCode and 2 runs for DSH on one provider/model (`deepseek/deepseek-v4.1-flash-1214`); earlier OpenDesign runs are listed in [`EVIDENCE_SUMMARY.md`](EVIDENCE_SUMMARY.md). Independent replication across other models/providers is still needed.
+- Synthetic 26 KB log files, not a multi-hour real repository session.

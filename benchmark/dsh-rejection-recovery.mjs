@@ -13,9 +13,11 @@
  *
  * Env:
  *   DSH_BIN             path to @deepseek-ai/dsh/lib/bin.js (required)
- *   OPENDESIGN_API_KEY  provider key (never written to logs/results)
- *   PROXY_UPSTREAM      default https://amr-link.open-design.ai/v1
- *   DSH_MODEL           default deepseek-v4.1-flash-1214
+ *   DSH_PROVIDER        vercel (default) or opendesign
+ *   VERCEL_API_KEY      Vercel AI Gateway key (optional: falls back to `opencode auth export`)
+ *   OPENDESIGN_API_KEY  OpenDesign key when DSH_PROVIDER=opendesign (optional: falls back to auth export)
+ *   PROXY_UPSTREAM      override upstream base URL
+ *   DSH_MODEL           override model id (default per provider)
  *   DSH_OUT             result JSON path (default benchmark/results-dsh-rejection-recovery.json)
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -31,12 +33,57 @@ if (!dshBin) {
   console.error("DSH_BIN is required (path to @deepseek-ai/dsh/lib/bin.js)");
   process.exit(2);
 }
-if (!process.env.OPENDESIGN_API_KEY) {
-  console.error("OPENDESIGN_API_KEY is required");
+const providerPresets = {
+  vercel: {
+    provider: "vercel",
+    label: "Vercel AI Gateway",
+    envKey: "VERCEL_API_KEY",
+    authIntegration: "vercel",
+    upstream: "https://ai-gateway.vercel.sh/v1",
+    defaultModel: "deepseek/deepseek-v4.1-flash-1214",
+  },
+  opendesign: {
+    provider: "opendesign",
+    label: "OpenDesign Go",
+    envKey: "OPENDESIGN_API_KEY",
+    authIntegration: "opendesign",
+    upstream: "https://amr-link.open-design.ai/v1",
+    defaultModel: "deepseek-v4.1-flash-1214",
+  },
+};
+const providerKey = process.env.DSH_PROVIDER || "vercel";
+const preset = providerPresets[providerKey];
+if (!preset) {
+  console.error(`Unknown DSH_PROVIDER: ${providerKey} (use ${Object.keys(providerPresets).join(", ")})`);
   process.exit(2);
 }
-const upstream = process.env.PROXY_UPSTREAM || "https://amr-link.open-design.ai/v1";
-const model = process.env.DSH_MODEL || "deepseek-v4.1-flash-1214";
+function findOpencode() {
+  if (process.env.OPENCODE_BIN) return process.env.OPENCODE_BIN;
+  if (process.platform === "win32") {
+    const candidate = join(process.env.APPDATA || "", "npm", "node_modules", "@opencode", "cli", "bin", "opencode.exe");
+    if (existsSync(candidate)) return candidate;
+  }
+  return "opencode";
+}
+function resolveApiKey() {
+  if (process.env[preset.envKey]) return { key: process.env[preset.envKey], source: `env ${preset.envKey}` };
+  const r = spawnSync(findOpencode(), ["auth", "export"], { encoding: "utf8", timeout: 30_000, windowsHide: true });
+  if (r.status !== 0) throw new Error(`opencode auth export failed (status ${r.status}); set ${preset.envKey} instead`);
+  const entries = JSON.parse(r.stdout);
+  const hit = entries.find((e) => e && e.integrationID === preset.authIntegration && e.value && e.value.key);
+  if (!hit) throw new Error(`no stored ${preset.authIntegration} API key in opencode auth export; set ${preset.envKey}`);
+  return { key: hit.value.key, source: `opencode auth export (integration=${preset.authIntegration})` };
+}
+let keyInfo;
+try {
+  keyInfo = resolveApiKey();
+} catch (e) {
+  console.error(String(e?.message || e));
+  process.exit(2);
+}
+const upstream = process.env.PROXY_UPSTREAM || preset.upstream;
+const model = process.env.DSH_MODEL || preset.defaultModel;
+const apiKeyEnv = preset.envKey;
 const outPath = resolve(process.env.DSH_OUT || join(repoRoot, "benchmark", "results-dsh-rejection-recovery.json"));
 const maxPromptChars = 42_000;
 const pluginVersion = "0.1.11";
@@ -107,15 +154,15 @@ function setupHome(homeDir, port, withPlugin) {
   const patch = `- id: llm-pi-ai
   config:
     providers:
-      opendesign:
-        apiKeyEnv: OPENDESIGN_API_KEY
+      ${preset.provider}:
+        apiKeyEnv: ${apiKeyEnv}
         api: openai-completions
         baseURL: http://127.0.0.1:${port}/v1
         models:
           - id: ${model}
 - id: agent-default-model
   config:
-    provider: opendesign
+    provider: ${preset.provider}
     model: ${model}
 `;
   writeFileSync(join(homeDir, "profiles", "headless", "cordis.patch.yml"), patch, "utf8");
@@ -133,7 +180,7 @@ function runTurn(sandbox, homeDir, sessionId, prompt) {
     args.push(prompt);
     const child = spawn(process.execPath, args, {
       cwd: sandbox,
-      env: { ...process.env, DSH_HOME: homeDir },
+      env: { ...process.env, DSH_HOME: homeDir, [apiKeyEnv]: keyInfo.key },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let out = "";
@@ -243,7 +290,9 @@ const plugin = await runArm("plugin", 4462);
 const result = {
   generatedAt: new Date().toISOString(),
   task: "dsh-archive-recall",
-  provider: "opendesign",
+  provider: preset.provider,
+  providerLabel: preset.label,
+  authSource: keyInfo.source,
   upstream,
   model,
   maxPromptChars,

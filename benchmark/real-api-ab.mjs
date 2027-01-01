@@ -10,12 +10,12 @@
  * OpenCode is pointed at a local recording proxy (benchmark/proxy-provider.mjs)
  * that forwards to the real upstream and records provider-reported token usage.
  * The API key is read from the current env or, with --auth-from-opencode, from
- * `opencode auth export` (integration `openscale` or `opendesign`); it is passed
- * only in the child OpenCode process environment and is never written to logs or
- * results.
+ * `opencode auth export` (integration `vercel`, `openscale`, or `opendesign`);
+ * it is passed only in the child OpenCode process environment and is never
+ * written to logs or results. Vercel AI Gateway is the default provider.
  *
  * Usage:
- *   node benchmark/real-api-ab.mjs --auth-from-opencode --provider openscale \
+ *   node benchmark/real-api-ab.mjs --auth-from-opencode --provider vercel \
  *     [--tasks release-audit,incident-forensics,backlog-grooming,cross-session-memory] \
  *     [--arms baseline,plugin,plugin-all,plugin-minimal] [--profile cache-stable|eager] \
  *     [--task-selection focused|all] [--suite standard|local|all] [--keep-session-store] \
@@ -40,6 +40,19 @@ const keep = argv.includes("--keep");
 const keepSessionStore = argv.includes("--keep-session-store");
 const authFromOpencode = argv.includes("--auth-from-opencode");
 const providerPresets = {
+  vercel: {
+    provider: "vercel",
+    label: "Vercel AI Gateway",
+    envKey: "VERCEL_API_KEY",
+    authIntegration: "vercel",
+    upstream: "https://ai-gateway.vercel.sh/v1",
+    defaultModel: "deepseek/deepseek-v4.1-flash-1214",
+    modelName: "DeepSeek V4.1 Flash 1214 (Vercel)",
+    compatibility: { reasoningField: "reasoning_content", maxTokensField: "max_tokens" },
+    capabilities: { tools: true, input: ["text", "image"], output: ["text"], reasoning: { supported: true, toggle: true, effort: ["none", "low", "high", "max"] } },
+    limit: { context: 1048576, output: 262144 },
+    cost: { input: 0.25, output: 1, cache: { read: 0.005 } },
+  },
   openscale: {
     provider: "openscale",
     label: "OpenScale",
@@ -67,7 +80,7 @@ const providerPresets = {
     cost: null,
   },
 };
-const providerKey = arg("provider", "openscale");
+const providerKey = arg("provider", "vercel");
 const preset = providerPresets[providerKey];
 if (!preset) {
   console.error(`Unknown provider preset: ${providerKey} (use ${Object.keys(providerPresets).join(", ")})`);
@@ -660,6 +673,7 @@ function projectConfig(proxyPort, task) {
   return {
     $schema: "https://opencode.ai/config.json",
     model: `${provider}/${model}`,
+    small_model: `${provider}/${model}`,
     providers: {
       [provider]: {
         name: preset.label,
