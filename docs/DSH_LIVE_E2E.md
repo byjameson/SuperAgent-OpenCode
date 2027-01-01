@@ -56,3 +56,7 @@ This confirms the real DSH plugin path on DSH 0.4.0-rc.2 with a live model: tool
 - **`tools/post-execute` large tool-output compression:** asked DSH headless to run a script printing 22,000 characters. The tool_result delivered to the model became:
   `[SuperAgent archive note] Tool output (22001 chars) was archived losslessly. Retrieve the full text with the history tool: action:"retrieve", ref:"tool:out_f8197acdad3eecb9ce24"...`
   and the model replied `DONE`. `memory.db` stores the full 22,001-byte original in `tool_outputs`; **0 adapter errors**. Native DSH compaction remains unchanged (no compaction replacement); the plugin adds in-flight tool-output compression plus the existing memory context/tools.
+
+## Rejected-request recovery A/B (2027-01-01)
+
+A separate DSH rejection test (`docs/BENCHMARK_DSH_REJECTION_RECOVERY.md`, `benchmark/dsh-rejection-recovery.mjs`) used a simulated 42,000-char provider cap with three ~26 KB log reads and a post-delete recovery turn. Baseline stock DSH hit **2 provider rejections** (peak 62,269 chars), completed 3/4 checks via native overflow recovery, and could not retrieve the deleted detail. SuperAgent-DSH had **0 rejections** (peak 32,948 chars), passed **4/4**, and recovered `RED-9042` through `history`.

@@ -1,0 +1,399 @@
+{
+  "generatedAt": "2027-01-01T19:08:54.634Z",
+  "task": "dsh-archive-recall",
+  "provider": "opendesign",
+  "upstream": "https://amr-link.open-design.ai/v1",
+  "model": "deepseek-v4.1-flash-1214",
+  "maxPromptChars": 42000,
+  "logFiles": {
+    "data/log-a.txt": {
+      "chars": 26284,
+      "lines": 240
+    },
+    "data/log-b.txt": {
+      "chars": 26286,
+      "lines": 240
+    },
+    "data/log-c.txt": {
+      "chars": 26284,
+      "lines": 240
+    }
+  },
+  "baseline": {
+    "arm": "baseline",
+    "homeDir": "C:\\Users\\biris\\AppData\\Local\\Temp\\dsh-reject-tjfsZ9\\baseline-home",
+    "sandbox": "C:\\Users\\biris\\AppData\\Local\\Temp\\dsh-reject-tjfsZ9\\baseline-sandbox",
+    "sessionId": "session-33e84790-4aeb-49b7-810e-64de192604cd",
+    "checks": [
+      {
+        "name": "turn1 read log-a",
+        "ok": true
+      },
+      {
+        "name": "turn2 read log-b",
+        "ok": true
+      },
+      {
+        "name": "turn3 read log-c",
+        "ok": true
+      },
+      {
+        "name": "turn4 recovered shipment lot from archived log-a after file deletion",
+        "ok": false
+      }
+    ],
+    "checksPassed": 3,
+    "checksTotal": 4,
+    "turns": [
+      {
+        "turn": 1,
+        "elapsedMs": 10122,
+        "code": 0,
+        "sessionId": "session-33e84790-4aeb-49b7-810e-64de192604cd",
+        "finalText": "DONE_A",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 12,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-a.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_A"
+      },
+      {
+        "turn": 2,
+        "elapsedMs": 15630,
+        "code": 0,
+        "sessionId": "session-33e84790-4aeb-49b7-810e-64de192604cd",
+        "finalText": "DONE_B",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 13,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-b.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_B"
+      },
+      {
+        "turn": 3,
+        "elapsedMs": 10586,
+        "code": 0,
+        "sessionId": "session-33e84790-4aeb-49b7-810e-64de192604cd",
+        "finalText": "DONE_C",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 12,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-c.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_C"
+      },
+      {
+        "turn": 4,
+        "elapsedMs": 16787,
+        "code": 0,
+        "sessionId": "session-33e84790-4aeb-49b7-810e-64de192604cd",
+        "finalText": "I can't retrieve that — there is no `history` tool available in this session, and I don't have the archived output of `data/log-a.txt` to read from. I won't guess or fabricate a shipment lot code. If you can re-provide the log (or enable a history/archive tool), I can pull the code from it.",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 8,
+        "stderrTail": "",
+        "prompt": "The three data files were removed from the project. Use only the `history` tool to retrieve the archived output of data/log-a.txt; what was its SHIPMENT LOT code? Reply with just the code."
+      }
+    ],
+    "proxy": {
+      "totals": {
+        "requests": 10,
+        "mainRequests": 9,
+        "promptTokens": 103992,
+        "completionTokens": 2473,
+        "cachedTokens": 68096,
+        "rejected": 2
+      },
+      "requestEntries": 12,
+      "mainRequests": 11,
+      "rejected": 2,
+      "peakPromptChars": 62269,
+      "entrySummaries": [
+        {
+          "n": -1,
+          "isMain": false,
+          "promptChars": 819,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 0,
+          "isMain": true,
+          "promptChars": 5388,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 1,
+          "isMain": true,
+          "promptChars": 33732,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 2,
+          "isMain": true,
+          "promptChars": 33979,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 3,
+          "isMain": true,
+          "promptChars": 62269,
+          "status": 400,
+          "error": "context_length_exceeded: simulated provider limit (62269 > 42000 message chars)"
+        },
+        {
+          "n": 4,
+          "isMain": true,
+          "promptChars": 17842,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 5,
+          "isMain": true,
+          "promptChars": 10882,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 6,
+          "isMain": true,
+          "promptChars": 13438,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 7,
+          "isMain": true,
+          "promptChars": 41782,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 8,
+          "isMain": true,
+          "promptChars": 42064,
+          "status": 400,
+          "error": "context_length_exceeded: simulated provider limit (42064 > 42000 message chars)"
+        },
+        {
+          "n": 9,
+          "isMain": true,
+          "promptChars": 19975,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 10,
+          "isMain": true,
+          "promptChars": 9516,
+          "status": 200,
+          "error": null
+        }
+      ]
+    },
+    "pluginVersion": null
+  },
+  "plugin": {
+    "arm": "plugin",
+    "homeDir": "C:\\Users\\biris\\AppData\\Local\\Temp\\dsh-reject-tjfsZ9\\plugin-home",
+    "sandbox": "C:\\Users\\biris\\AppData\\Local\\Temp\\dsh-reject-tjfsZ9\\plugin-sandbox",
+    "sessionId": "session-f3f4e996-9340-472a-ba7f-65df049826d9",
+    "checks": [
+      {
+        "name": "turn1 read log-a",
+        "ok": true
+      },
+      {
+        "name": "turn2 read log-b",
+        "ok": true
+      },
+      {
+        "name": "turn3 read log-c",
+        "ok": true
+      },
+      {
+        "name": "turn4 recovered shipment lot from archived log-a after file deletion",
+        "ok": true
+      }
+    ],
+    "checksPassed": 4,
+    "checksTotal": 4,
+    "turns": [
+      {
+        "turn": 1,
+        "elapsedMs": 10594,
+        "code": 0,
+        "sessionId": "session-f3f4e996-9340-472a-ba7f-65df049826d9",
+        "finalText": "DONE_A",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 12,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-a.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_A"
+      },
+      {
+        "turn": 2,
+        "elapsedMs": 10266,
+        "code": 0,
+        "sessionId": "session-f3f4e996-9340-472a-ba7f-65df049826d9",
+        "finalText": "DONE_B",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 12,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-b.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_B"
+      },
+      {
+        "turn": 3,
+        "elapsedMs": 10329,
+        "code": 0,
+        "sessionId": "session-f3f4e996-9340-472a-ba7f-65df049826d9",
+        "finalText": "DONE_C",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 11,
+        "stderrTail": "",
+        "prompt": "Use only the read tool to read data/log-c.txt once with a single read call. Do not call any other tools and do not read it again. Reply with only: DONE_C"
+      },
+      {
+        "turn": 4,
+        "elapsedMs": 18156,
+        "code": 0,
+        "sessionId": "session-f3f4e996-9340-472a-ba7f-65df049826d9",
+        "finalText": "RED-9042",
+        "reason": {
+          "kind": "completed"
+        },
+        "events": 33,
+        "stderrTail": "",
+        "prompt": "The three data files were removed from the project. Use only the `history` tool to retrieve the archived output of data/log-a.txt; what was its SHIPMENT LOT code? Reply with just the code."
+      }
+    ],
+    "proxy": {
+      "totals": {
+        "requests": 13,
+        "mainRequests": 12,
+        "promptTokens": 108876,
+        "completionTokens": 1301,
+        "cachedTokens": 98944,
+        "rejected": 0
+      },
+      "requestEntries": 13,
+      "mainRequests": 12,
+      "rejected": 0,
+      "peakPromptChars": 32948,
+      "entrySummaries": [
+        {
+          "n": -1,
+          "isMain": false,
+          "promptChars": 819,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 0,
+          "isMain": true,
+          "promptChars": 5384,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 1,
+          "isMain": true,
+          "promptChars": 6053,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 2,
+          "isMain": true,
+          "promptChars": 6300,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 3,
+          "isMain": true,
+          "promptChars": 7074,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 4,
+          "isMain": true,
+          "promptChars": 7321,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 5,
+          "isMain": true,
+          "promptChars": 7857,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 6,
+          "isMain": true,
+          "promptChars": 8139,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 7,
+          "isMain": true,
+          "promptChars": 15302,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 8,
+          "isMain": true,
+          "promptChars": 16436,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 9,
+          "isMain": true,
+          "promptChars": 23558,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 10,
+          "isMain": true,
+          "promptChars": 24998,
+          "status": 200,
+          "error": null
+        },
+        {
+          "n": 11,
+          "isMain": true,
+          "promptChars": 32948,
+          "status": 200,
+          "error": null
+        }
+      ]
+    },
+    "pluginVersion": "0.1.11"
+  },
+  "summary": {
+    "baselineChecks": "3/4",
+    "pluginChecks": "4/4",
+    "baselineRejected": 2,
+    "pluginRejected": 0,
+    "baselinePeakPromptChars": 62269,
+    "pluginPeakPromptChars": 32948
+  }
+}
