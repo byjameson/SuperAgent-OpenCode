@@ -2,6 +2,8 @@
 
 A controlled A/B re-run of the `archive-recall` capability task on a real model/provider, checking the claim: **requests that the provider rejects as too large complete when SuperAgent is enabled**.
 
+> This is a capability test under a hard provider limit; the baseline aborts with a provider rejection. For the fair comparison against **OpenCode's own native compaction** (baseline auto-compaction with summary LLM calls enabled), see [`BENCHMARK_NATIVE_COMPACTION.md`](BENCHMARK_NATIVE_COMPACTION.md).
+
 ## Setup
 
 - Command: `npm run bench:real -- --auth-from-opencode --provider opendesign --tasks archive-recall --port 4400 --out benchmark/results-real-api-archive-recall-2026-12-31.json`

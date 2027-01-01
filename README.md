@@ -200,7 +200,7 @@ All numbers are from committed benchmark runs; full methodology, per-task tables
 | **Live Codex E2E on OpenAI** (2027-01-01) | Codex CLI 0.179.0 with desktop auth: MCP `memory` stored a project fact, a fresh session recalled it without tools, **0 adapter errors**. Details: [`docs/CODEX_LIVE_E2E.md`](docs/CODEX_LIVE_E2E.md). |
 | **Live DeepSeek Harness E2E** (2027-01-01) | DSH 0.4.0-rc.2 headless + real `deepseek-v4.1-flash-1214` model: `memory` stored a project fact, fresh session recalled it via `systemPrompt.context` without tools, **0 adapter errors**; `dsh plugin add superagent-dsh@0.1.10` verified in isolated profile. Details: [`docs/DSH_LIVE_E2E.md`](docs/DSH_LIVE_E2E.md). |
 | **Live Claude Code E2E** (2027-01-01) | Claude Code 2.1.358 + real `claude-haiku-5-5` model: MCP `memory` stored a project fact, fresh session recalled it without tools via hook `additionalContext`, **0 adapter errors**, total API cost under $0.01. Details: [`docs/CLAUDE_LIVE_E2E.md`](docs/CLAUDE_LIVE_E2E.md). |
-| **Deterministic compaction** (mock E2E 27/27; real-API `compaction-recall` task) | Zero summary LLM request in the plugin path. Real-API: plugin passed 3/3 runs; baseline full success 1/3 (prompt -91.2% / completion -94.3% vs baseline in fixed run 1). |
+| **Deterministic compaction vs OpenCode native compaction** (mock E2E 27/27; real-API `compaction-recall`, 4 fixed runs) | Zero summary LLM request in the plugin path. Plugin recovered the code **4/4 runs** (3/3 checks each); baseline native compaction (real summary LLM calls) recovered it **2/4 runs**. Clean completed pair (fresh run 2, both recover): prompt **-12.2%**, fresh **-85.0%**, peak chars **-47.1%**, completion +14.8%; large completed pair (fixed run 1): prompt **-91.2%** / completion **-94.3%**. Details: [`docs/BENCHMARK_NATIVE_COMPACTION.md`](docs/BENCHMARK_NATIVE_COMPACTION.md). |
 | **Cross-session recall** (fresh session after both arms' session stores cleared; two models) | Plugin **7/7 runs passed**; baseline **0/7** (could not recall facts). |
 | **Fair archive recall** (simulated 120k-char limit, both arms 4/4) | Plugin prompt **-57.4%**, completion **-51.6%**, peak request chars **-61.6%**, main requests 9 vs 14. |
 | **Trivial cold-start** (3 paid smoke runs) | Plugin still costs **+5.6% prompt** vs baseline (only the `memory` tool exposed lazily). |
@@ -263,6 +263,7 @@ docs/                      architecture, install, benchmarks, testing, known lim
 - [`docs/DSH_LIVE_E2E.md`](docs/DSH_LIVE_E2E.md) - live DeepSeek Harness 0.4 E2E with a real model
 - [`docs/CLAUDE_LIVE_E2E.md`](docs/CLAUDE_LIVE_E2E.md) - live Claude Code 2.1.358 E2E with a real model
 - [`docs/BENCHMARK_REJECTION_RECOVERY.md`](docs/BENCHMARK_REJECTION_RECOVERY.md) - rejected-request recovery measurement
+- [`docs/BENCHMARK_NATIVE_COMPACTION.md`](docs/BENCHMARK_NATIVE_COMPACTION.md) - fair A/B vs OpenCode built-in compaction (native summary LLM)
 - [`docs/TESTING.md`](docs/TESTING.md) - test suites and how to run them
 - [`docs/BENCHMARK_MULTI_REP.md`](docs/BENCHMARK_MULTI_REP.md) - multi-repetition and real-task-pack benchmark orchestrator
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) - development workflow

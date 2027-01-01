@@ -23,7 +23,7 @@ When OpenCode triggers compaction, SuperAgent's `session.compaction` hook return
 - recent archived tool-output summaries with `history retrieve` refs,
 - recent archived message snippets and archive pointers.
 
-**No summary LLM request is sent.** The real-API `compaction-recall` measurement shows the plugin completing the task with zero summary calls while the baseline made native summary requests.
+**No summary LLM request is sent.** The real-API `compaction-recall` measurement shows the plugin completing the task with zero summary calls while the baseline made native summary requests. Across 4 fixed runs, the plugin recovered the code **4/4** times while OpenCode's native compaction recovered it **2/4** times; in the clean completed pair the plugin also used -12.2% prompt, -85.0% fresh prompt and -47.1% peak request chars (see [`BENCHMARK_NATIVE_COMPACTION.md`](BENCHMARK_NATIVE_COMPACTION.md)).
 
 To restore OpenCode's native LLM summary instead, set `compaction.replaceNative: false`. Proactive compaction is controlled separately with `compaction.proactive` (default `true`).
 
