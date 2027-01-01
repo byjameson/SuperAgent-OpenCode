@@ -83,7 +83,7 @@ Start OpenCode in that project. For a global install, place the same bridge in `
 
 ### DeepSeek Harness plugin
 
-The standalone DSH plugin lives in its own repository: [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH). It exposes the same `memory`, `memory_search`, and `history` tools as a Cordis plugin (`superagent-dsh`) and injects the project memory block through `systemPrompt.context`.
+The standalone DSH plugin lives in its own repository: [byjameson/SuperAgent-DSH](https://github.com/byjameson/SuperAgent-DSH). It exposes the same `memory`, `memory_search`, and `history` tools as a Cordis plugin (`superagent-dsh`) and injects the project memory block through `systemPrompt.context`. It is listed in the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) catalog (`memory` category).
 
 ### Codex plugin (OpenAI)
 
