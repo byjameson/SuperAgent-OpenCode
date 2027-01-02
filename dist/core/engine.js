@@ -85,10 +85,18 @@ export class MemoryEngine {
     journalMessage(input) {
         return this.journal.journal(input);
     }
-    /** Returns accepted-but-not-yet-in-request messages that are missing from an outgoing message list. */
+    /**
+     * Returns accepted-but-not-yet-in-request messages that are missing from an
+     * outgoing message list. `delivery: "queue"` messages stay in the host's own
+     * inbox until the current work finishes; injecting them into an in-progress
+     * request would violate OpenCode's queue semantics. Only steer (the default)
+     * messages may be carried into the next provider request as a safety net.
+     */
     pendingForInjection(sessionId, presentJournalIds) {
         const present = new Set(presentJournalIds);
-        const pending = this.journal.pending(sessionId, { includeUncertain: false }).filter((m) => !present.has(m.messageId));
+        const pending = this.journal
+            .pending(sessionId, { includeUncertain: false })
+            .filter((m) => m.delivery !== "queue" && !present.has(m.messageId));
         return {
             pending: pending.map((m) => ({ messageId: m.messageId, seq: m.seq, content: m.content, attachments: m.attachments })),
             presentMessageIds: [...present],

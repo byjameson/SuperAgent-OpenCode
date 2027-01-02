@@ -122,13 +122,15 @@ test("messages and sequence numbers survive restart and concurrent submissions s
   rmSync(dir, { recursive: true, force: true });
 });
 
-test("pendingForInjection only returns accepted messages missing from the outgoing request", () => {
+test("pendingForInjection only returns steer messages missing from the outgoing request (queue waits for host inbox)", () => {
   const engine = makeEngine();
   engine.journalMessage({ messageId: "p1", sessionId: "s", projectId: "proj", content: "first pending" });
-  engine.journalMessage({ messageId: "p2", sessionId: "s", projectId: "proj", content: "second pending", delivery: "queue" });
+  engine.journalMessage({ messageId: "p2", sessionId: "s", projectId: "proj", content: "queued pending", delivery: "queue" });
   engine.journalMessage({ messageId: "p3", sessionId: "s", projectId: "proj", content: "already in request" });
+  engine.journalMessage({ messageId: "p4", sessionId: "s", projectId: "proj", content: "second steer", delivery: "steer" });
   const res = engine.pendingForInjection("s", ["p3"]);
-  assert.deepEqual(res.pending.map((p) => p.messageId), ["p1", "p2"]);
+  assert.deepEqual(res.pending.map((p) => p.messageId), ["p1", "p4"]);
   assert.equal(res.pending[0].content, "first pending");
+  assert.equal(res.pending.some((p) => p.messageId === "p2"), false);
   engine.close();
 });

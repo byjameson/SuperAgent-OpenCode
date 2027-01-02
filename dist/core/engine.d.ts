@@ -93,7 +93,13 @@ export declare class MemoryEngine {
         message: JournalMessage;
         duplicate: boolean;
     };
-    /** Returns accepted-but-not-yet-in-request messages that are missing from an outgoing message list. */
+    /**
+     * Returns accepted-but-not-yet-in-request messages that are missing from an
+     * outgoing message list. `delivery: "queue"` messages stay in the host's own
+     * inbox until the current work finishes; injecting them into an in-progress
+     * request would violate OpenCode's queue semantics. Only steer (the default)
+     * messages may be carried into the next provider request as a safety net.
+     */
     pendingForInjection(sessionId: string, presentJournalIds: Iterable<string>): PendingForInjection;
     markInFlight(messageIds: string[], requestRef: string): number;
     markProviderAccepted(messageIds: string[]): number;
