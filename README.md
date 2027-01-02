@@ -17,7 +17,7 @@ Local-first memory, lossless archive, and cache-stable context compilation for c
 | Platform | Package | Install |
 |---|---|---|
 | **OpenCode** | `superagent-opencode` | `opencode plugin add superagent-opencode` |
-| **DeepSeek Harness** | `superagent-dsh` | `dsh plugin add superagent-dsh@0.1.12` |
+| **DeepSeek Harness** | `superagent-dsh` | `dsh plugin add superagent-dsh@0.1.13` |
 
 Standalone supporting plugins: [SuperAgent-Codex](https://github.com/byjameson/SuperAgent-Codex) and [SuperAgent-Claude](https://github.com/byjameson/SuperAgent-Claude). This repository carries the shared core, the OpenCode plugin, and the Codex/Claude/DSH adapters.
 
@@ -35,6 +35,7 @@ Coding agents burn most of their context on old tool outputs, repeated file read
 - **Cache-stable context compilation.** Stable system prompt handling, fixed-order tools, monotonic compression/drop boundaries, and the memory block sent as a trailing message keep the provider prompt-cache prefix warm.
 - **Deterministic compaction replacement.** When OpenCode asks to compact, the plugin reconstructs a structured summary from memory, recent prompts, archive notes, and open issues - **zero summary LLM calls**.
 - **Proactive compaction guard.** While active, the plugin tracks raw archived history growth since the last compaction and asks OpenCode to compact when it crosses configurable thresholds (`compaction.proactive*`), preventing the "disable the plugin on a huge old session → provider 400" footgun.
+- **Loop guard.** Repeated identical tool calls (all adapters) and repeated consecutive assistant messages (OpenCode context hook) add a non-destructive `[SuperAgent loop guard]` warning to the next request/tool result instead of letting a stuck session spin silently; configured by `loopGuard.*` and recorded in metrics as `loop_guard_warning`.
 - **`/memory` TUI status screen.** The TUI part registers `/memory` (and `superagent` alias) and shows memory counts, archive size, requests, cache hit, tokens, cost, compaction events, and the last compile plan from a lightweight status snapshot (no DB access in the TUI process).
 - **Two primary targets, same engine.** OpenCode and DeepSeek Harness are both first-class primary plugins; Codex and Claude Code adapters (MCP + lifecycle hooks) live separately. DSH is a native Cordis plugin with `tools/post-execute` compression and `systemPrompt.context` memory injection; OpenCode adds request-time compilation, deterministic compaction replacement, proactive compaction, and `/memory`.
 
@@ -100,7 +101,7 @@ The standalone DSH plugin lives in its own repository: [byjameson/SuperAgent-DSH
 ```sh
 npx superagent-dsh                      # one-command installer
 # or:
-dsh plugin add superagent-dsh@0.1.12
+dsh plugin add superagent-dsh@0.1.13
 ```
 
 ### Codex plugin (OpenAI)
@@ -138,7 +139,7 @@ Codex and Claude Code adapters provide the shared memory/archive core + MCP tool
 ### Verify and inspect
 
 ```sh
-npm test             # 100 unit/integration tests
+npm test             # 106 unit/integration tests
 npm run typecheck
 npm run build
 npm run cli -- stats --data-dir "$HOME/.superagent/engine"
@@ -264,7 +265,7 @@ src/adapters/opencode/     OpenCode adapter (plugin object, message analysis, co
 src/adapters/codex/        Codex MCP server + hook CLI + local marketplace generator
 src/adapters/claude/       Claude Code MCP server + hook CLI + plugin/marketplace generator
 src/adapters/deepseek-harness/  DeepSeek Harness Cordis plugin + package generator
-tests/                     97 node:test tests
+tests/                     106 node:test tests
 benchmark/                 offline/task-focus/perf/real-API A/B, multi-rep/task-pack orchestrator + real OpenCode mock E2E suites
 docs/                      architecture, install, benchmarks, testing, known limitations, rollback
 ```

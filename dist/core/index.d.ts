@@ -23,3 +23,5 @@ export { MaintenanceService } from "./maintenance.ts";
 export type { PruneOptions, PruneCounts, PruneResult, VacuumResult } from "./maintenance.ts";
 export { MetricsEngine, formatMetricsReport } from "./metrics.ts";
 export type { MemoryMutation, MemoryMutationResult, MemoryBlock } from "./memory-types.ts";
+export { LoopGuardStore, stableStringify, stableLoopSignature, stableTextSignature, formatLoopGuardWarning, findRepeatedSignature, } from "./loop-guard.ts";
+export type { LoopGuardSettings, LoopGuardWarning, LoopGuardDb } from "./loop-guard.ts";

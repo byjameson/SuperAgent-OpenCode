@@ -35,7 +35,7 @@ npm run bench:real -- --auth-from-opencode --provider vercel \
 ### DeepSeek Harness
 
 ```sh
-dsh plugin add superagent-dsh@0.1.12
+dsh plugin add superagent-dsh@0.1.13
 ```
 
 Scripted A/B (needs `DSH_BIN`; defaults to Vercel AI Gateway and reads the key from `opencode auth export` unless `VERCEL_API_KEY` is set):

@@ -390,7 +390,7 @@ export function appendTextToLastUserMessage(messages: OcMessage[], text: string)
 }
 
 export const MEMORY_USAGE_HINT =
-  "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress). If a task is interrupted/paused, keep it as `In Progress` with its `task_id` so it can be resumed later. Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
+  "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress; supersede/invalidate/archive obsolete, contradictory, or nonsense records instead of keeping them active). If a task is interrupted/paused, keep it as `In Progress` with its `task_id` so it can be resumed later. Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
 
 export const LATE_ATTACH_BOOTSTRAP_HINT =
   "Late-attach bootstrap (one time): this session already had earlier conversation history before memory tracking started and has no Goals/In Progress memory yet. Review the existing conversation (use history search/retrieve if details are needed) and save the current goal(s) as category:\"Goals\", the active task as category:\"In Progress\" with task_id, and durable constraints/decisions via the memory tool. Do not redo completed work or duplicate existing memory.";

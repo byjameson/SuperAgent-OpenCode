@@ -1161,3 +1161,76 @@ test("proactive compaction requests host compaction after raw archive growth and
     rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 });
+
+test("openCode context hook adds a loop-guard warning for repeated assistant messages and repeated identical tool calls", async () => {
+  const root = mkdtempSync(join(tmpdir(), "am-oc-loop-"));
+  const projectDir = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(projectDir, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const host = makeFakeHost(projectDir, dataDir);
+  let cleanup: (() => Promise<void>) | undefined;
+  try {
+    cleanup = await plugin.setup(host.ctx);
+    const assistantText = "I will retry the same step again.";
+    const toolCall = (n: number) => ({
+      id: `a_tool_${n}`,
+      role: "assistant",
+      content: [{ type: "tool-call", id: `call_loop_${n}`, name: "read", input: { path: "a.txt" } }],
+    });
+    const toolResult = (n: number) => ({
+      role: "tool",
+      content: [
+        {
+          type: "tool-result",
+          id: `call_loop_${n}`,
+          name: "read",
+          providerExecuted: false,
+          result: { type: "text", value: "same output" },
+        },
+      ],
+    });
+    const ev: any = {
+      sessionID: "s_loop",
+      model: { id: "mock-1", providerID: "mock" },
+      system: [],
+      agent: "build",
+      tools: {},
+      options: {},
+      messages: [
+        { id: "u1", role: "user", content: [{ type: "text", text: "fix the bug" }] },
+        { id: "a1", role: "assistant", content: [{ type: "text", text: assistantText }] },
+        { id: "a2", role: "assistant", content: [{ type: "text", text: assistantText }] },
+        { id: "a3", role: "assistant", content: [{ type: "text", text: assistantText }] },
+        toolCall(1),
+        toolResult(1),
+        toolCall(2),
+        toolResult(2),
+        toolCall(3),
+        toolResult(3),
+        { id: "u2", role: "user", content: [{ type: "text", text: "what is blocking you?" }] },
+      ],
+    };
+    await host.callSession("context", ev);
+    const guard = (ev.messages as any[]).filter((m) => m && m.id === "am_loop_guard");
+    assert.equal(guard.length, 1);
+    const text = JSON.stringify(guard[0].content);
+    assert.match(text, /SuperAgent loop guard/);
+    assert.match(text, /repeated the same message/);
+    assert.match(text, /read/);
+    await cleanup();
+    cleanup = undefined;
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      const rows = engine.db.all<{ data_json: string }>("SELECT data_json FROM metric_events WHERE kind = 'loop_guard_warning'");
+      assert.ok(rows.length >= 2);
+      const errors = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'adapter_error'");
+      assert.equal(errors?.c, 0);
+    } finally {
+      engine.close();
+    }
+  } finally {
+    if (cleanup) await cleanup();
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});

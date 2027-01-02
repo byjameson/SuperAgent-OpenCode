@@ -9,7 +9,7 @@
  *
  * Arms:
  *   - baseline: stock DSH headless profile (native compaction/pruner available)
- *   - plugin:   SuperAgent-DSH 0.1.12 installed via `dsh plugin add`
+ *   - plugin:   SuperAgent-DSH 0.1.13 installed via `dsh plugin add`
  *
  * Env:
  *   DSH_BIN             path to @deepseek-ai/dsh/lib/bin.js (required)
@@ -86,7 +86,7 @@ const model = process.env.DSH_MODEL || preset.defaultModel;
 const apiKeyEnv = preset.envKey;
 const outPath = resolve(process.env.DSH_OUT || join(repoRoot, "benchmark", "results-dsh-rejection-recovery.json"));
 const maxPromptChars = 42_000;
-const pluginVersion = "0.1.12";
+const pluginVersion = "0.1.13";
 const root = mkdtempSync(join(tmpdir(), "dsh-reject-"));
 const proxyScript = join(here, "proxy-provider.mjs");
 const logs = {};

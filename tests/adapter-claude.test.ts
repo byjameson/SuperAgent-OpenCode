@@ -373,3 +373,47 @@ test("Claude UserPromptSubmit without turn_id journals repeated identical prompt
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
+
+test("Claude PostToolUse loop guard warns on repeated identical tool calls", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-claude-loop-"));
+  const cwd = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(cwd, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const env = { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir };
+  try {
+    const call = (id: string) =>
+      handleClaudeHook(
+        {
+          hook_event_name: "PostToolUse",
+          session_id: "s_claude_loop",
+          cwd,
+          tool_name: "Bash",
+          tool_use_id: id,
+          tool_input: { command: "echo same" },
+          tool_response: { stdout: "same", stderr: "", interrupted: false, isImage: false, noOutputExpected: false },
+        },
+        env,
+      );
+    const first = call("loop_1");
+    const second = call("loop_2");
+    const third = call("loop_3");
+    assert.equal(first.output, undefined);
+    assert.equal(second.output, undefined);
+    const updated = (third.output as any)?.hookSpecificOutput?.updatedToolOutput;
+    assert.ok(updated && typeof updated.stdout === "string");
+    assert.match(updated.stdout, /SuperAgent loop guard/);
+    assert.match(updated.stdout, /"Bash"/);
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      const warnings = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'loop_guard_warning'");
+      assert.equal(warnings?.c, 1);
+      const errors = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'adapter_error'");
+      assert.equal(errors?.c, 0);
+    } finally {
+      engine.close();
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});

@@ -15,6 +15,7 @@ import { isAbsolute, normalize, relative, resolve } from "node:path";
 import { MemoryEngine } from "../../core/engine.ts";
 import { sha256 } from "../../core/ids.ts";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS, type ToolCallContext, type ToolResult } from "../../core/tools-service.ts";
+import { LoopGuardStore } from "../../core/loop-guard.ts";
 import type { EngineConfig } from "../../core/index.ts";
 
 export const CLAUDE_ADAPTER_ID = "superagent-claude";
@@ -23,7 +24,7 @@ export const CLAUDE_SESSION_META_KEY = "claude_session_context";
 
 const MAX_TRACKED_FILE_BYTES = 2_000_000;
 const MEMORY_USAGE_HINT =
-  "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
+  "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress; supersede/invalidate/archive obsolete, contradictory, or nonsense records instead of keeping them active). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
 
 export function claudeProjectId(projectDir: string): string {
   const normalized = projectDir.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
@@ -387,6 +388,26 @@ export function handleClaudeHook(rawEvent: unknown, env: NodeJS.ProcessEnv = pro
         }
       }
       if (cfg.environment.trackToolFiles) trackFilesFromInput(engine, projectId, cwd, ev.tool_input);
+      if (cfg.loopGuard.enabled) {
+        const loopWarning = new LoopGuardStore(engine.db, cfg.loopGuard).recordToolCall(sessionId, tool, ev.tool_input);
+        if (loopWarning) {
+          engine.metrics.recordEvent("loop_guard_warning", { sessionId, projectId, data: { kind: "tool", count: loopWarning.count, tool } });
+          const archiveHint = archivedId
+            ? ` The original output (${archivedChars} chars) is archived losslessly; retrieve it with the history tool: action:"retrieve", ref:"tool:${archivedId}".`
+            : "";
+          const updatedToolOutput = buildUpdatedToolOutput(tool, ev.tool_response, `${loopWarning.text}${archiveHint}`);
+          if (updatedToolOutput !== undefined) {
+            return {
+              output: {
+                hookSpecificOutput: {
+                  hookEventName: "PostToolUse",
+                  updatedToolOutput,
+                },
+              },
+            };
+          }
+        }
+      }
       if (cfg.claude.compressToolOutputs && archivedId && archivedChars > cfg.claude.compressToolOutputChars) {
         const note = compressedToolOutputNote(archivedId, archivedChars);
         const updatedToolOutput = buildUpdatedToolOutput(tool, ev.tool_response, note);

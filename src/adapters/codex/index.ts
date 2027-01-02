@@ -15,6 +15,7 @@ import { isAbsolute, normalize, relative, resolve } from "node:path";
 import { MemoryEngine } from "../../core/engine.ts";
 import { sha256 } from "../../core/ids.ts";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS, type ToolCallContext, type ToolResult } from "../../core/tools-service.ts";
+import { LoopGuardStore } from "../../core/loop-guard.ts";
 import type { EngineConfig } from "../../core/index.ts";
 
 export const CODEX_ADAPTER_ID = "superagent-codex";
@@ -23,7 +24,7 @@ export const CODEX_SESSION_META_KEY = "codex_session_context";
 
 const MAX_TRACKED_FILE_BYTES = 2_000_000;
 const MEMORY_USAGE_HINT =
-  "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
+  "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress; supersede/invalidate/archive obsolete, contradictory, or nonsense records instead of keeping them active). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
 
 export function codexProjectId(projectDir: string): string {
   const normalized = projectDir.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
@@ -280,6 +281,16 @@ export function handleCodexHook(rawEvent: unknown, env: NodeJS.ProcessEnv = proc
         }
       }
       if (cfg.environment.trackToolFiles) trackFilesFromInput(engine, projectId, cwd, ev.tool_input);
+      if (cfg.loopGuard.enabled) {
+        const loopWarning = new LoopGuardStore(engine.db, cfg.loopGuard).recordToolCall(sessionId, tool, ev.tool_input);
+        if (loopWarning) {
+          engine.metrics.recordEvent("loop_guard_warning", { sessionId, projectId, data: { kind: "tool", count: loopWarning.count, tool } });
+          const archiveHint = archivedId
+            ? ` The original output (${archivedChars} chars) is archived losslessly; retrieve it with the history tool: action:"retrieve", ref:"tool:${archivedId}".`
+            : "";
+          return { output: { decision: "block", reason: `${loopWarning.text}${archiveHint}` } };
+        }
+      }
       if (cfg.codex.compressToolOutputs && archivedId && archivedChars > cfg.codex.compressToolOutputChars) {
         const note = `[SuperAgent archive note] The tool already ran successfully; this is an archive note, not a failure. Tool output (${archivedChars} chars) was archived losslessly. Retrieve the full text with the history tool: action:"retrieve", ref:"tool:${archivedId}". Use it when exact details are needed; do not re-run the tool unless the source changed.`;
         return { output: { decision: "block", reason: note } };

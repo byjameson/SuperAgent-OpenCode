@@ -52,7 +52,7 @@ function makeFakeDsh() {
       for (const d of [...disposers].reverse()) d();
     },
   };
-  return { ctx, tools, contexts };
+  return { ctx, tools, contexts, listeners };
 }
 
 test("DeepSeek Harness Cordis plugin registers tools, injects project memory and journals events", async () => {
@@ -184,6 +184,72 @@ test("DeepSeek Harness Cordis plugin registers tools, injects project memory and
       engine.close();
     }
   } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("DeepSeek Harness post-execute protects history outputs and adds loop-guard warnings for repeated tool calls", async () => {
+  const root = mkdtempSync(join(tmpdir(), "am-dsh-loop-"));
+  const projectDir = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(projectDir, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const fake = makeFakeDsh();
+  try {
+    dshAdapter.apply(fake.ctx, { dataDir, projectDir });
+    const handlers = fake.listeners.get("tools/post-execute") ?? [];
+    assert.ok(handlers.length >= 1, "tools/post-execute listener should be registered");
+    const handler = handlers[0] as (exec: any, result: any, next: () => Promise<any>) => Promise<any>;
+    const session = { id: "s_dsh_loop", header: { cwd: projectDir } };
+    const makeExec = (name: string, callId: string, args: unknown) => ({
+      agent: { session },
+      callId,
+      name,
+      args,
+    });
+    const accept = (text: string) => async () => ({ kind: "accept", content: [{ type: "text", text }] });
+    const big = "Y".repeat(25_000);
+
+    // history retrieve/search outputs are derived archive reads and must not be re-compressed.
+    const histRes = await handler(
+      makeExec("history", "call_hist_big", { action: "retrieve", ref: "tool:out_x" }),
+      { content: [{ type: "text", text: big }] },
+      accept(big),
+    );
+    assert.equal(histRes.content[0].text, big);
+
+    // A normal large read output is still compressed to an archive note.
+    const readRes = await handler(
+      makeExec("read", "call_read_big", { path: "big.txt" }),
+      { content: [{ type: "text", text: big }] },
+      accept(big),
+    );
+    assert.match(readRes.content[0].text, /\[SuperAgent archive note\]/);
+
+    // Three identical small tool calls trigger the loop guard on the third call.
+    const small = "same small output";
+    const first = await handler(makeExec("read", "call_small_1", { path: "small.txt" }), { content: [{ type: "text", text: small }] }, accept(small));
+    const second = await handler(makeExec("read", "call_small_2", { path: "small.txt" }), { content: [{ type: "text", text: small }] }, accept(small));
+    const third = await handler(makeExec("read", "call_small_3", { path: "small.txt" }), { content: [{ type: "text", text: small }] }, accept(small));
+    assert.doesNotMatch(JSON.stringify(first), /SuperAgent loop guard/);
+    assert.doesNotMatch(JSON.stringify(second), /SuperAgent loop guard/);
+    assert.match(JSON.stringify(third), /SuperAgent loop guard/);
+    assert.match(JSON.stringify(third), /read/);
+
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      const warnings = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'loop_guard_warning'");
+      assert.equal(warnings?.c, 1);
+      const errors = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'adapter_error'");
+      assert.equal(errors?.c, 0);
+      // history big output must not be in tool_outputs (never compressed/re-archived)
+      const histArchived = engine.archive.findToolOutputByCallId("s_dsh_loop", "call_hist_big");
+      assert.equal(histArchived, undefined);
+    } finally {
+      engine.close();
+    }
+  } finally {
+    fake.ctx.dispose();
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });

@@ -20,3 +20,4 @@ export { VerificationEngine } from "./verification.js";
 export { CheckpointManager } from "./checkpoint.js";
 export { MaintenanceService } from "./maintenance.js";
 export { MetricsEngine, formatMetricsReport } from "./metrics.js";
+export { LoopGuardStore, stableStringify, stableLoopSignature, stableTextSignature, formatLoopGuardWarning, findRepeatedSignature, } from "./loop-guard.js";

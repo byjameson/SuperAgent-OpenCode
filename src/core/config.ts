@@ -208,6 +208,16 @@ export interface EngineConfig {
     /** Inline tool-output character threshold above which DSH compresses to an archive note. */
     compressToolOutputChars: number;
   };
+  /** Repeated-loop guard across all adapters: non-destructive warnings appended to context/tool output. */
+  loopGuard: {
+    enabled: boolean;
+    /** Identical tool calls with the same normalized input within the recent window before warning. */
+    repeatedToolCalls: number;
+    /** Consecutive identical assistant messages before warning (OpenCode context hook). */
+    repeatedAssistantMessages: number;
+    /** Number of recent tool-call/message signatures retained per session in the meta table. */
+    windowSize: number;
+  };
   debug: boolean;
   benchmark: {
     apiBudgetUsd: number;
@@ -336,6 +346,12 @@ export function defaultConfig(): EngineConfig {
     dsh: {
       compressToolOutputs: true,
       compressToolOutputChars: 20_000,
+    },
+    loopGuard: {
+      enabled: true,
+      repeatedToolCalls: 3,
+      repeatedAssistantMessages: 3,
+      windowSize: 20,
     },
     debug: false,
     benchmark: {

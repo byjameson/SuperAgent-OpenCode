@@ -18,9 +18,38 @@ import { join, resolve } from "node:path";
 import { MemoryEngine } from "../../core/engine.js";
 import { sha256 } from "../../core/ids.js";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS } from "../../core/tools-service.js";
+import { LoopGuardStore } from "../../core/loop-guard.js";
 export const name = "superagent-dsh";
 export const inject = [];
-const MEMORY_USAGE_HINT = "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
+const MEMORY_USAGE_HINT = "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress; supersede/invalidate/archive obsolete, contradictory, or nonsense records instead of keeping them active). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
+function loopGuardInput(exec, text) {
+    if (exec && typeof exec === "object") {
+        for (const key of ["input", "args", "arguments", "parameters", "params"]) {
+            if (exec[key] !== undefined)
+                return exec[key];
+        }
+        const call = exec.call && typeof exec.call === "object" ? exec.call : null;
+        if (call) {
+            for (const key of ["input", "args", "arguments", "parameters", "params"]) {
+                if (call[key] !== undefined)
+                    return call[key];
+            }
+        }
+    }
+    return { output: String(text || "").slice(0, 4000) };
+}
+function appendLoopWarning(decision, content, text, warning) {
+    if (!decision || typeof decision !== "object")
+        return decision;
+    const base = Array.isArray(decision.content)
+        ? decision.content
+        : Array.isArray(content)
+            ? content
+            : text
+                ? [{ type: "text", text }]
+                : [];
+    return { ...decision, content: [...base, { type: "text", text: `\n${warning}` }] };
+}
 export function dshProjectId(projectDir) {
     const normalized = projectDir.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
     return `dir_${sha256(normalized).slice(0, 16)}`;
@@ -162,6 +191,7 @@ export function apply(ctx, rawConfig = {}) {
     }
     const activeEngine = engine;
     const service = new MemoryToolService(activeEngine);
+    const loopGuard = new LoopGuardStore(activeEngine.db, activeEngine.cfg.loopGuard);
     const fallback = { projectDir, projectId };
     const logAdapterError = (where, err, sessionId = null) => {
         try {
@@ -250,19 +280,36 @@ export function apply(ctx, rawConfig = {}) {
             ctx.on("tools/post-execute", async (exec, result, next) => {
                 const decision = await next();
                 try {
-                    if (!activeEngine.cfg.dsh.compressToolOutputs || !decision || decision.kind !== "accept")
-                        return decision;
-                    const content = Array.isArray(decision.content) ? decision.content : result?.content;
+                    const content = Array.isArray(decision?.content) ? decision.content : result?.content;
                     const text = extractText(content);
-                    if (!text || text.length <= activeEngine.cfg.dsh.compressToolOutputChars)
-                        return decision;
-                    const callId = typeof exec?.callId === "string" ? exec.callId : "";
-                    if (!callId)
-                        return decision;
-                    const tctx = toolCallContextFromExec(exec, fallback);
-                    if (!tctx.sessionId)
-                        return decision;
                     const tool = typeof exec?.name === "string" ? exec.name : "tool";
+                    const tctx = toolCallContextFromExec(exec, fallback);
+                    const warning = tctx.sessionId ? loopGuard.recordToolCall(tctx.sessionId, tool, loopGuardInput(exec, text)) : null;
+                    if (warning) {
+                        try {
+                            activeEngine.metrics.recordEvent("loop_guard_warning", {
+                                sessionId: tctx.sessionId,
+                                projectId: tctx.projectId,
+                                data: { kind: "tool", count: warning.count, tool },
+                            });
+                        }
+                        catch {
+                            // metrics are best-effort
+                        }
+                    }
+                    // history retrieve/search results are explicit on-demand archive reads. Compressing them
+                    // again causes a retrieve -> recompress -> retrieve loop (same protection as OpenCode).
+                    const protectedTools = new Set(activeEngine.cfg.context.protectedToolOutputs.map((t) => String(t).trim().toLowerCase()));
+                    const isProtected = protectedTools.has(tool.trim().toLowerCase());
+                    if (!activeEngine.cfg.dsh.compressToolOutputs || isProtected || !decision || decision.kind !== "accept") {
+                        return warning ? appendLoopWarning(decision, content, text, warning.text) : decision;
+                    }
+                    if (!text || text.length <= activeEngine.cfg.dsh.compressToolOutputChars) {
+                        return warning ? appendLoopWarning(decision, content, text, warning.text) : decision;
+                    }
+                    const callId = typeof exec?.callId === "string" ? exec.callId : "";
+                    if (!callId || !tctx.sessionId)
+                        return decision;
                     let id = "";
                     const existing = activeEngine.archive.findToolOutputByCallId(tctx.sessionId, callId);
                     if (existing)
@@ -281,7 +328,7 @@ export function apply(ctx, rawConfig = {}) {
                         });
                         activeEngine.metrics.recordEvent("tool_output_archived", { sessionId: tctx.sessionId, projectId: tctx.projectId, data: { tool, callId, bytes: text.length } });
                     }
-                    const note = `[SuperAgent archive note] Tool output (${text.length} chars) was archived losslessly. Retrieve the full text with the history tool: action:"retrieve", ref:"tool:${id}". Use it when exact details are needed; do not re-run the tool unless the source changed.`;
+                    const note = `[SuperAgent archive note] Tool output (${text.length} chars) was archived losslessly. Retrieve the full text with the history tool: action:"retrieve", ref:"tool:${id}". Use it when exact details are needed; do not re-run the tool unless the source changed.${warning ? `\n\n${warning.text}` : ""}`;
                     return { ...decision, content: [{ type: "text", text: note }] };
                 }
                 catch (err) {

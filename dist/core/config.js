@@ -120,6 +120,12 @@ export function defaultConfig() {
             compressToolOutputs: true,
             compressToolOutputChars: 20_000,
         },
+        loopGuard: {
+            enabled: true,
+            repeatedToolCalls: 3,
+            repeatedAssistantMessages: 3,
+            windowSize: 20,
+        },
         debug: false,
         benchmark: {
             apiBudgetUsd: 0,

@@ -29,6 +29,7 @@ import { newRequestRef } from "../../core/journal.ts";
 import { sha256 } from "../../core/ids.ts";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS, type ToolCallContext, type ToolResult } from "../../core/tools-service.ts";
 import type { EngineConfig } from "../../core/index.ts";
+import { findRepeatedSignature, formatLoopGuardWarning, stableLoopSignature, stableTextSignature } from "../../core/loop-guard.ts";
 import { writeStatusSnapshot, type StatusCompileSnapshot } from "./status.ts";
 import {
   CumulativeUsageTracker,
@@ -787,6 +788,60 @@ export const plugin = {
             // exposure contract; a memory write or over-budget compile exposes them.
           }
         }
+        // Non-destructive loop guard: if the model keeps repeating the same tool call or the
+        // same assistant message, append a clear warning to the next outgoing request so it can
+        // break out instead of burning a long session on the same step.
+        if (cfg.loopGuard.enabled) {
+          const toolSignatures: string[] = [];
+          const toolLabels = new Map<string, string>();
+          const assistantSamples = new Map<string, string>();
+          let lastAssistantSig = "";
+          let consecutiveAssistant = 0;
+          let repeatedAssistant = { signature: "", count: 0 };
+          for (const a of analyzed) {
+            if (a.kind === "user") {
+              lastAssistantSig = "";
+              consecutiveAssistant = 0;
+              continue;
+            }
+            if (a.kind !== "assistant") continue;
+            for (const p of partsOf(a.original)) {
+              if (p.type !== "tool-call") continue;
+              const label = typeof p.name === "string" && p.name.trim() ? p.name.trim() : "tool";
+              const sig = stableLoopSignature(label, p.input);
+              toolSignatures.push(sig);
+              if (!toolLabels.has(sig)) toolLabels.set(sig, label);
+            }
+            const text = String(a.text || "").trim();
+            if (!text) continue;
+            const sig = stableTextSignature(text);
+            if (!assistantSamples.has(sig)) assistantSamples.set(sig, text.replace(/\s+/g, " ").slice(0, 80));
+            if (sig === lastAssistantSig) consecutiveAssistant++;
+            else {
+              lastAssistantSig = sig;
+              consecutiveAssistant = 1;
+            }
+            if (consecutiveAssistant >= cfg.loopGuard.repeatedAssistantMessages && consecutiveAssistant > repeatedAssistant.count) {
+              repeatedAssistant = { signature: sig, count: consecutiveAssistant };
+            }
+          }
+          const loopGuardWarnings: string[] = [];
+          const repeatedTool = findRepeatedSignature(toolSignatures, cfg.loopGuard.repeatedToolCalls, cfg.loopGuard.windowSize);
+          if (repeatedTool) {
+            const label = toolLabels.get(repeatedTool.signature) ?? "tool";
+            loopGuardWarnings.push(formatLoopGuardWarning({ kind: "tool", count: repeatedTool.count, label }));
+            engine.metrics.recordEvent("loop_guard_warning", { sessionId, projectId, data: { kind: "tool", count: repeatedTool.count, tool: label } });
+          }
+          if (repeatedAssistant.count >= cfg.loopGuard.repeatedAssistantMessages) {
+            const sample = assistantSamples.get(repeatedAssistant.signature) ?? "assistant message";
+            loopGuardWarnings.push(formatLoopGuardWarning({ kind: "assistant", count: repeatedAssistant.count, label: sample }));
+            engine.metrics.recordEvent("loop_guard_warning", { sessionId, projectId, data: { kind: "assistant", count: repeatedAssistant.count } });
+          }
+          if (loopGuardWarnings.length > 0) {
+            rewritten.push({ id: "am_loop_guard", role: "user", content: [{ type: "text", text: loopGuardWarnings.join("\n\n") }] });
+          }
+        }
+
         // A cold-start first turn can emit archive notes (compressed old tool results) or drop
         // archived protocol groups before any memory write or follow-up prompt. Tool-registry
         // changes made inside this hook take effect on the NEXT provider request, so trigger on
