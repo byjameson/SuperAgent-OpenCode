@@ -78,14 +78,19 @@ export class CheckpointManager {
                 if (!cur)
                     continue;
                 const needsRestore = cur.status !== snap.status ||
+                    cur.content !== snap.content ||
                     cur.contentHash !== snap.contentHash ||
                     cur.category !== snap.category ||
                     cur.importance !== snap.importance ||
                     cur.confidence !== snap.confidence ||
+                    cur.trust !== snap.trust ||
+                    cur.taskId !== snap.taskId ||
                     cur.pinned !== snap.pinned ||
                     cur.supersededBy !== snap.supersededBy ||
                     cur.invalidatedReason !== snap.invalidatedReason ||
                     cur.verification !== snap.verification ||
+                    cur.sourceMessageId !== snap.sourceMessageId ||
+                    cur.sourceRef !== snap.sourceRef ||
                     cur.relatedIds.join(",") !== snap.relatedIds.join(",") ||
                     cur.fileRefs.join(",") !== snap.fileRefs.join(",");
                 if (needsRestore) {
@@ -94,6 +99,8 @@ export class CheckpointManager {
                         content: snap.content,
                         importance: snap.importance,
                         confidence: snap.confidence,
+                        trust: snap.trust,
+                        taskId: snap.taskId,
                         pinned: snap.pinned,
                         status: snap.status,
                         verification: snap.verification,

@@ -45,7 +45,7 @@ const STOP_WORDS = new Set([
   "the", "and", "for", "with", "that", "this", "from", "into", "when", "then", "than", "not", "are", "was", "were",
   "have", "has", "had", "but", "you", "your", "our", "its", "can", "will", "should", "must", "all", "any", "use",
   "using", "run", "fix", "add", "update", "check", "please", "now", "how", "why", "what", "which", "where",
-  "continue", "src", "lib", "app", "index", "file", "files", "ts", "tsx", "js", "jsx",
+  "continue", "task", "tasks", "src", "lib", "app", "index", "file", "files", "ts", "tsx", "js", "jsx",
   "bir", "ile", "için", "olan", "ama", "daha", "gibi", "bu", "şu", "çok", "sonra", "önce", "değil", "var", "yok",
 ]);
 
@@ -125,29 +125,32 @@ export class RetrievalEngine {
     const lines: string[] = [];
     const chosen: MemoryRecord[] = [];
     const chosenIds = new Set<string>();
-    let tokensUsed = estimateTokens(header);
+    // The final block includes a version-hash header line and newline separators; account
+    // for the actual joined text so budget checks and pinned-overflow detection are accurate.
+    const headerPlaceholder = `${header} v0000000000000000 (ids are stable; use the memory tool to update/merge/invalidate)`;
+    const tokensForLines = (candidateLines: string[]): number => estimateTokens([headerPlaceholder, ...candidateLines].join("\n"));
+    let tokensUsed = estimateTokens(headerPlaceholder);
     let overflow = false;
 
     // 1) Pinned records are protected; include all of them even past maxRecords/maxTokens.
     for (const rec of pinned) {
-      const line = formatRecord(rec);
-      lines.push(line);
+      lines.push(formatRecord(rec));
       chosen.push(rec);
       chosenIds.add(rec.id);
-      tokensUsed += estimateTokens(line);
     }
+    tokensUsed = tokensForLines(lines);
     if (tokensUsed > maxTokens || pinned.length > maxRecords) overflow = true;
 
     const addIfFits = (rec: MemoryRecord): boolean => {
       if (rec.pinned || chosenIds.has(rec.id) || !passesCategory(rec)) return false;
       if (chosen.length >= maxRecords) return false;
       const line = formatRecord(rec);
-      const lineTokens = estimateTokens(line);
-      if (tokensUsed + lineTokens > maxTokens) return false;
+      const nextTokens = tokensForLines([...lines, line]);
+      if (nextTokens > maxTokens) return false;
       lines.push(line);
       chosen.push(rec);
       chosenIds.add(rec.id);
-      tokensUsed += lineTokens;
+      tokensUsed = nextTokens;
       return true;
     };
 
@@ -369,10 +372,14 @@ export class RetrievalEngine {
     // 1) Structural pass. In focused mode only pinned + already-selected focused ids
     //    qualify; unrelated Goals/active tasks are not injected just for existing.
     const structural = this.store.list(filter, { limit: 60 });
+    // When called by buildMemoryBlock, focusedIds/pinned are already in the memory block.
+    // Do not count them against the auto-retrieval limit or they can starve new search hits.
+    const preselected = focusedMode && opts.focusedIds ? new Set([...focusedSet, ...structural.filter((r) => r.pinned).map((r) => r.id)]) : new Set<string>();
     const goalCategories = new Set(["Goals", "Subgoals"]);
     const activeTaskCategories = ["In Progress", "TODO", "Blockers", "Next Steps", "User Instructions", "Hard Constraints", "Forbidden Actions"];
     for (const r of structural) {
       if (picked.size >= limit) break;
+      if (preselected.has(r.id)) continue;
       if (r.pinned) {
         picked.set(r.id, { record: r, reason: "pinned" });
       } else if (focusedMode) {
@@ -387,7 +394,7 @@ export class RetrievalEngine {
     // 2) Metadata: explicit task id.
     if (opts.taskId) {
       for (const r of this.store.list({ ...filter, taskId: opts.taskId }, { limit: 5 })) {
-        if (!picked.has(r.id)) picked.set(r.id, { record: r, reason: "task" });
+        if (!preselected.has(r.id) && !picked.has(r.id)) picked.set(r.id, { record: r, reason: "task" });
       }
     }
 
@@ -395,7 +402,7 @@ export class RetrievalEngine {
     for (const file of opts.files ?? []) {
       if (picked.size >= limit) break;
       for (const r of this.store.list({ ...filter, fileRef: file }, { limit: 3 })) {
-        if (!picked.has(r.id)) picked.set(r.id, { record: r, reason: `file:${basename(file)}` });
+        if (!preselected.has(r.id) && !picked.has(r.id)) picked.set(r.id, { record: r, reason: `file:${basename(file)}` });
       }
     }
 
@@ -409,7 +416,7 @@ export class RetrievalEngine {
     if (searchQuery) {
       for (const hit of this.store.search(searchQuery, filter, { limit, now: this.now(), recordMetric: false })) {
         if (picked.size >= limit) break;
-        if (picked.has(hit.record.id)) continue;
+        if (preselected.has(hit.record.id) || picked.has(hit.record.id)) continue;
         const hitText = `${hit.record.category} ${hit.record.content} ${hit.record.fileRefs.map((f) => basename(f)).join(" ")}`;
         if (keywordOverlap(hitText, queryTokens) === 0) continue;
         picked.set(hit.record.id, { record: hit.record, reason: "search" });

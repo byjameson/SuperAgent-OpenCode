@@ -14,6 +14,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CODEX_ADAPTER_ID, CODEX_ADAPTER_VERSION } from "./index.ts";
+import { resolveDefaultDataDir } from "../../core/config.ts";
 import { SUPERAGENT_ICON_PNG_BASE64 } from "./icon-asset.ts";
 
 export interface CodexPluginOptions {
@@ -55,7 +56,7 @@ export function codexPluginConfig(options: CodexPluginOptions = {}): {
   dataDir: string;
   configPath?: string;
 } {
-  const dataDir = resolve(options.dataDir ?? process.env.ADAPTIVE_MEMORY_DIR ?? process.env.SUPERAGENT_DIR ?? join(process.cwd(), ".superagent"));
+  const dataDir = resolve(options.dataDir ?? resolveDefaultDataDir());
   const configPath = options.configPath ?? process.env.ADAPTIVE_MEMORY_CONFIG;
   return {
     nodePath: resolve(options.nodePath ?? process.execPath),

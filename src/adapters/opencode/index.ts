@@ -30,6 +30,7 @@ import { sha256 } from "../../core/ids.ts";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS, type ToolCallContext, type ToolResult } from "../../core/tools-service.ts";
 import type { EngineConfig } from "../../core/index.ts";
 import { findRepeatedSignature, formatLoopGuardWarning, stableLoopSignature, stableTextSignature } from "../../core/loop-guard.ts";
+import { isProtectedToolName } from "../../core/context.ts";
 import { writeStatusSnapshot, type StatusCompileSnapshot } from "./status.ts";
 import {
   CumulativeUsageTracker,
@@ -344,7 +345,7 @@ export const plugin = {
               // losslessly. Re-archiving them duplicates storage and creates archive-of-archive refs
               // (history outputs retrieved again from history) that the model can chase in a loop.
               // The archiving of the message stub below still provides drop coverage for the group.
-              if (toolName.toLowerCase() === "history") {
+              if (isProtectedToolName(toolName, ["history"])) {
                 derivedHistoryResult = true;
                 continue;
               }
@@ -365,7 +366,11 @@ export const plugin = {
               }
               archiveIds.push(rec.id);
             }
-            if (archiveIds.length > 1 && a.archiveId && !derivedHistoryResult) {
+            if (derivedHistoryResult) {
+              // No archive row is created for derived history reads; clear the synthetic
+              // archiveId so compression can never emit a note pointing at a missing tool output.
+              a.archiveId = undefined;
+            } else if (archiveIds.length > 1 && a.archiveId) {
               if (!engine.archive.getToolOutput(a.archiveId)) {
                 engine.archive.archiveToolOutput({
                   id: a.archiveId,
@@ -1304,7 +1309,7 @@ export const plugin = {
         const message = `execution interrupted: ${String(data.reason ?? "unknown")}`;
         const ids = engine.journal
           .listMessages(sessionId)
-          .filter((m) => m.state === "in_flight")
+          .filter((m) => m.state === "in_flight" || m.state === "provider_accepted")
           .map((m) => m.messageId);
         if (ids.length > 0) engine.journal.markDeliveryUnknown(ids, message);
         return;

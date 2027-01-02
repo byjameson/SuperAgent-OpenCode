@@ -14,6 +14,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CODEX_ADAPTER_ID, CODEX_ADAPTER_VERSION } from "./index.js";
+import { resolveDefaultDataDir } from "../../core/config.js";
 import { SUPERAGENT_ICON_PNG_BASE64 } from "./icon-asset.js";
 const PLUGIN_NAME = "superagent";
 const MARKETPLACE_NAME = "adaptive-local";
@@ -30,7 +31,7 @@ function writeNoBom(path, content) {
     writeFileSync(path, content, { encoding: "utf8" });
 }
 export function codexPluginConfig(options = {}) {
-    const dataDir = resolve(options.dataDir ?? process.env.ADAPTIVE_MEMORY_DIR ?? process.env.SUPERAGENT_DIR ?? join(process.cwd(), ".superagent"));
+    const dataDir = resolve(options.dataDir ?? resolveDefaultDataDir());
     const configPath = options.configPath ?? process.env.ADAPTIVE_MEMORY_CONFIG;
     return {
         nodePath: resolve(options.nodePath ?? process.execPath),

@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.15] - 2027-01-02
+
+### Fixed
+
+- **DeepSeek Harness:** generated package from built `dist` now re-exports `../deepseek-harness/index.js` instead of `plugin.js`; projectId override/session cwd is consistent across tools, prompt injection and session events; `history` session events are no longer re-archived; missing `callId` no longer drops a loop-guard warning.
+- **Claude/Codex:** PostToolUse compression clears oversized `stderr` too; MCP `history` tool outputs (`mcp__*__history`) are protected from re-archiving/compression; Codex journals repeated identical prompts without `turn_id` separately; Codex generator defaults to the core data dir; MCP stdio servers return JSON-RPC `-32700` parse errors and negotiate supported protocol versions.
+- **OpenCode/TUI:** derived `history` results never emit archive notes pointing at missing tool outputs; interrupted executions mark `provider_accepted` messages `delivery_unknown`; TUI data-dir env precedence matches the server.
+- **Core:** archive search scores stronger BM25 hits higher; bounded environment revalidation rotates through all files; journal recovery/failure handles `provider_accepted` and later sweeps stale rows; requeue no longer bumps `retry_count` on no-op; focused auto-retrieval no longer starves new hits; memory merge dedupes ids; session-scope dedupe respects `session_id`; checkpoint rollback restores exact content/trust/taskId/provenance; memory-block token accounting includes final header/newlines; `dropOldAssistantAfterMessages`/`keepAllUserMessages` are honored; config shape/type/finite validation and caller-owned dataDir/configPath; direct `repair()` enforces trust sanitization and tool-output evidence refs.
+- Tests: **120/120**. Published as `superagent-opencode@0.2.15`, `superagent-dsh@0.1.15`, `superagent-codex@0.1.10`, `superagent-claude@0.1.15`.
+
 ## [0.2.14] - 2027-01-02
 
 ### Fixed

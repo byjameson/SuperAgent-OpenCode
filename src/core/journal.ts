@@ -187,7 +187,7 @@ export class MessageJournal {
   }
 
   pendingCount(sessionId?: string): number {
-    const states = "('received','queued','in_flight','failed','delivery_unknown')";
+    const states = "('received','queued','in_flight','provider_accepted','failed','delivery_unknown')";
     if (sessionId) {
       return this.db.get<{ c: number }>(`SELECT COUNT(*) c FROM messages WHERE session_id = ? AND state IN ${states}`, sessionId)!.c;
     }
@@ -259,8 +259,11 @@ export class MessageJournal {
       const row = this.db.get<MessageRow>("SELECT * FROM messages WHERE message_id = ?", id);
       if (!row) continue;
       if (row.state === "processed" || row.state === "cancelled" || row.state === "in_flight" || row.state === "provider_accepted") continue;
-      changed += this.transition([id], "queued");
-      this.db.run("UPDATE messages SET retry_count = retry_count + 1 WHERE message_id = ?", id);
+      const did = this.transition([id], "queued");
+      if (did > 0) {
+        changed += did;
+        this.db.run("UPDATE messages SET retry_count = retry_count + 1 WHERE message_id = ?", id);
+      }
     }
     return changed;
   }
@@ -273,7 +276,7 @@ export class MessageJournal {
   recoverStaleInFlight(timeoutMs: number, now = Date.now()): number {
     const cutoff = now - timeoutMs;
     const rows = this.db.all<{ message_id: string }>(
-      "SELECT message_id FROM messages WHERE state = 'in_flight' AND updated_at <= ?",
+      "SELECT message_id FROM messages WHERE state IN ('in_flight','provider_accepted') AND updated_at <= ?",
       cutoff,
     );
     if (rows.length === 0) return 0;
@@ -287,7 +290,7 @@ export class MessageJournal {
   /** Records a delivery failure reported by the harness for the session's in-flight request. */
   failInFlightForSession(sessionId: string, error: string): number {
     const rows = this.db.all<{ message_id: string }>(
-      "SELECT message_id FROM messages WHERE session_id = ? AND state = 'in_flight'",
+      "SELECT message_id FROM messages WHERE session_id = ? AND state IN ('in_flight','provider_accepted')",
       sessionId,
     );
     return this.markDeliveryUnknown(rows.map((r) => r.message_id), error);

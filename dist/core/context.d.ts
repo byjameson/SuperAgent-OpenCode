@@ -43,6 +43,7 @@ export interface CompileContextInput {
  * live as a retrieve -> recompress -> retrieve loop). They stay verbatim until their
  * protocol group is dropped by the normal budget watermark.
  */
+export declare function isProtectedToolName(toolName: string, protectedTools: readonly string[]): boolean;
 export declare function isProtectedToolResult(toolNames: readonly string[] | undefined, config: EngineConfig): boolean;
 /**
  * Deterministic context compiler. It plans what to keep, compress or drop from
@@ -50,7 +51,8 @@ export declare function isProtectedToolResult(toolNames: readonly string[] | und
  * this plan to the harness request.
  *
  * Safety invariants:
- *  - system and user messages are never dropped while keepAllUserMessages is on
+ *  - system messages are never dropped; user messages stay verbatim while keepAllUserMessages is on
+ *  - messages newer than context.dropOldAssistantAfterMessages are never dropped
  *  - pending (accepted, not yet delivered) messages are always injected
  *  - a message without archive coverage is not dropped
  *  - a protocol group (assistant tool call + results) is dropped or kept together

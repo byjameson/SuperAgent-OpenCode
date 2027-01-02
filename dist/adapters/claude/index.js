@@ -16,8 +16,15 @@ import { MemoryEngine } from "../../core/engine.js";
 import { sha256 } from "../../core/ids.js";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS } from "../../core/tools-service.js";
 import { LoopGuardStore } from "../../core/loop-guard.js";
+import { isProtectedToolName } from "../../core/context.js";
 export const CLAUDE_ADAPTER_ID = "superagent-claude";
 export const CLAUDE_ADAPTER_VERSION = "0.1.0";
+const SUPPORTED_MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
+export function negotiateMcpProtocolVersion(requested) {
+    return typeof requested === "string" && SUPPORTED_MCP_PROTOCOL_VERSIONS.includes(requested)
+        ? requested
+        : SUPPORTED_MCP_PROTOCOL_VERSIONS[0];
+}
 export const CLAUDE_SESSION_META_KEY = "claude_session_context";
 const MAX_TRACKED_FILE_BYTES = 2_000_000;
 const MEMORY_USAGE_HINT = "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress; supersede/invalidate/archive obsolete, contradictory, or nonsense records instead of keeping them active). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
@@ -224,8 +231,9 @@ function buildUpdatedToolOutput(tool, response, note) {
         return note;
     if (response && typeof response === "object" && !Array.isArray(response)) {
         const rec = response;
-        if (typeof rec.stdout === "string")
-            return { ...rec, stdout: note };
+        if (typeof rec.stdout === "string" || typeof rec.stderr === "string") {
+            return { ...rec, stdout: note, stderr: "" };
+        }
     }
     return undefined;
 }
@@ -346,9 +354,12 @@ export function handleClaudeHook(rawEvent, env = process.env) {
         if (eventName === "PostToolUse") {
             const callId = String(ev.tool_use_id || "");
             const tool = String(ev.tool_name || "tool");
+            // `history` (including MCP names like mcp__superagent__history) returns archive
+            // reads. Re-archiving/compressing them duplicates storage and creates retrieve loops.
+            const protectedTool = isProtectedToolName(tool, cfg.context.protectedToolOutputs ?? []);
             let archivedId = "";
             let archivedChars = 0;
-            if (cfg.retention.archiveMessages && callId) {
+            if (cfg.retention.archiveMessages && callId && !protectedTool) {
                 const existing = engine.archive.findToolOutputByCallId(sessionId, callId);
                 if (!existing) {
                     const content = toolResponseText(ev.tool_response);
@@ -518,7 +529,7 @@ export function createClaudeMcpServer(env = process.env) {
         try {
             if (msg.method === "initialize") {
                 return respond({
-                    protocolVersion: typeof params.protocolVersion === "string" && params.protocolVersion ? params.protocolVersion : "2025-06-18",
+                    protocolVersion: negotiateMcpProtocolVersion(params.protocolVersion),
                     capabilities: { tools: {} },
                     serverInfo: { name: CLAUDE_ADAPTER_ID, version: CLAUDE_ADAPTER_VERSION },
                 });

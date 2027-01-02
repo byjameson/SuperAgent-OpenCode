@@ -330,7 +330,10 @@ export class ArchiveStore {
           limit,
         );
         for (const r of rows) {
-          hits.push({ kind: "message", id: r.message_id, sessionId: r.session_id, projectId: r.project_id, label: r.role, snippet: r.text.slice(0, 240), score: 1 / (1 + Math.abs(r.rank)) });
+          const rank = r.rank;
+          const mag = Math.abs(rank);
+          const score = rank <= 0 ? mag / (1 + mag) : 1 / (1 + mag);
+          hits.push({ kind: "message", id: r.message_id, sessionId: r.session_id, projectId: r.project_id, label: r.role, snippet: r.text.slice(0, 240), score });
         }
       } catch {
         // fall through to LIKE
@@ -356,7 +359,10 @@ export class ArchiveStore {
           limit,
         );
         for (const r of rows) {
-          hits.push({ kind: "tool_output", id: r.id, sessionId: r.session_id, projectId: r.project_id, label: r.tool, snippet: r.summary || r.content.slice(0, 240), score: 1 / (1 + Math.abs(r.rank)) });
+          const rank = r.rank;
+          const mag = Math.abs(rank);
+          const score = rank <= 0 ? mag / (1 + mag) : 1 / (1 + mag);
+          hits.push({ kind: "tool_output", id: r.id, sessionId: r.session_id, projectId: r.project_id, label: r.tool, snippet: r.summary || r.content.slice(0, 240), score });
         }
       } catch {
         // ignore

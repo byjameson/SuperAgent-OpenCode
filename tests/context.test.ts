@@ -140,6 +140,7 @@ test("over-budget context never drops unarchived messages or user instructions; 
 test("drop gate drops archived groups even when protected content still leaves the request over budget", () => {
   const cfg = defaultConfig();
   cfg.context.keepRecentMessages = 4;
+  cfg.context.dropOldAssistantAfterMessages = 4;
   cfg.context.compressOldToolOutputs = false;
   cfg.context.compressOldBackgroundResults = false;
   const messages: ContextMessageLike[] = [];
@@ -182,6 +183,7 @@ test("drop gate drops archived groups even when protected content still leaves t
 test("drop gate keeps context intact when a marginal drop cannot solve most of the overflow", () => {
   const cfg = defaultConfig();
   cfg.context.keepRecentMessages = 4;
+  cfg.context.dropOldAssistantAfterMessages = 4;
   cfg.context.compressOldToolOutputs = false;
   cfg.context.compressOldBackgroundResults = false;
   const messages: ContextMessageLike[] = [

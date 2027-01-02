@@ -117,7 +117,7 @@ export class MessageJournal {
             .map(rowToMessage);
     }
     pendingCount(sessionId) {
-        const states = "('received','queued','in_flight','failed','delivery_unknown')";
+        const states = "('received','queued','in_flight','provider_accepted','failed','delivery_unknown')";
         if (sessionId) {
             return this.db.get(`SELECT COUNT(*) c FROM messages WHERE session_id = ? AND state IN ${states}`, sessionId).c;
         }
@@ -181,8 +181,11 @@ export class MessageJournal {
                 continue;
             if (row.state === "processed" || row.state === "cancelled" || row.state === "in_flight" || row.state === "provider_accepted")
                 continue;
-            changed += this.transition([id], "queued");
-            this.db.run("UPDATE messages SET retry_count = retry_count + 1 WHERE message_id = ?", id);
+            const did = this.transition([id], "queued");
+            if (did > 0) {
+                changed += did;
+                this.db.run("UPDATE messages SET retry_count = retry_count + 1 WHERE message_id = ?", id);
+            }
         }
         return changed;
     }
@@ -193,14 +196,14 @@ export class MessageJournal {
      */
     recoverStaleInFlight(timeoutMs, now = Date.now()) {
         const cutoff = now - timeoutMs;
-        const rows = this.db.all("SELECT message_id FROM messages WHERE state = 'in_flight' AND updated_at <= ?", cutoff);
+        const rows = this.db.all("SELECT message_id FROM messages WHERE state IN ('in_flight','provider_accepted') AND updated_at <= ?", cutoff);
         if (rows.length === 0)
             return 0;
         return this.transition(rows.map((r) => r.message_id), "delivery_unknown", { error: "in-flight request did not complete before timeout/restart; delivery unknown" });
     }
     /** Records a delivery failure reported by the harness for the session's in-flight request. */
     failInFlightForSession(sessionId, error) {
-        const rows = this.db.all("SELECT message_id FROM messages WHERE session_id = ? AND state = 'in_flight'", sessionId);
+        const rows = this.db.all("SELECT message_id FROM messages WHERE session_id = ? AND state IN ('in_flight','provider_accepted')", sessionId);
         return this.markDeliveryUnknown(rows.map((r) => r.message_id), error);
     }
 }

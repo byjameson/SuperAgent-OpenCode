@@ -18,7 +18,8 @@ function defaultBuiltAdapterEntry() {
     const self = fileURLToPath(import.meta.url);
     if (self.endsWith(".ts"))
         return resolve(dirname(self), "..", "..", "..", "dist", "adapters", "deepseek-harness", "index.js");
-    return self;
+    // From dist/.../plugin.js, the Cordis adapter entry is the sibling index.js (not plugin.js).
+    return join(dirname(self), "index.js");
 }
 /** Writes a DSH plugin package (package.json + index.mjs) into `targetDir`. */
 export function writeDshPluginPackage(targetDir, options = {}) {

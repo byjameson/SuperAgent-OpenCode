@@ -56,12 +56,22 @@ function compressToolNote(preview: string, archiveId: string, originalTokens: nu
  * live as a retrieve -> recompress -> retrieve loop). They stay verbatim until their
  * protocol group is dropped by the normal budget watermark.
  */
-export function isProtectedToolResult(toolNames: readonly string[] | undefined, config: EngineConfig): boolean {
-  const protectedList = config.context.protectedToolOutputs ?? [];
-  if (!toolNames || toolNames.length === 0 || protectedList.length === 0) return false;
-  const protectedSet = new Set(protectedList.map((n) => String(n).trim().toLowerCase()).filter(Boolean));
+export function isProtectedToolName(toolName: string, protectedTools: readonly string[]): boolean {
+  if (!toolName || protectedTools.length === 0) return false;
+  const protectedSet = new Set(protectedTools.map((n) => String(n).trim().toLowerCase()).filter(Boolean));
   if (protectedSet.size === 0) return false;
-  return toolNames.some((n) => protectedSet.has(String(n).trim().toLowerCase()));
+  const lower = toolName.trim().toLowerCase();
+  if (protectedSet.has(lower)) return true;
+  // MCP hosts prefix tool names like `mcp__<server>__history`; match the leaf name too.
+  const parts = lower.split("__");
+  if (parts.length > 1 && protectedSet.has(parts[parts.length - 1])) return true;
+  return false;
+}
+
+export function isProtectedToolResult(toolNames: readonly string[] | undefined, config: EngineConfig): boolean {
+  if (!toolNames || toolNames.length === 0) return false;
+  const protectedList = config.context.protectedToolOutputs ?? [];
+  return toolNames.some((n) => isProtectedToolName(n, protectedList));
 }
 
 /**
@@ -70,7 +80,8 @@ export function isProtectedToolResult(toolNames: readonly string[] | undefined, 
  * this plan to the harness request.
  *
  * Safety invariants:
- *  - system and user messages are never dropped while keepAllUserMessages is on
+ *  - system messages are never dropped; user messages stay verbatim while keepAllUserMessages is on
+ *  - messages newer than context.dropOldAssistantAfterMessages are never dropped
  *  - pending (accepted, not yet delivered) messages are always injected
  *  - a message without archive coverage is not dropped
  *  - a protocol group (assistant tool call + results) is dropped or kept together
@@ -111,11 +122,15 @@ export function compileContext(input: CompileContextInput): CompiledContextPlan 
     }
     return [...groups.entries()].sort((a, b) => a[1][0] - b[1][0]).map(([, indices]) => indices);
   };
+  const dropOldAfter = Math.max(1, Math.floor(cfg.context.dropOldAssistantAfterMessages));
   const groupDroppable = (indices: number[]): boolean => {
     for (const i of indices) {
       const m = input.messages[i];
       if (i >= recentStart) return false;
-      if (!["assistant", "tool"].includes(m.role)) return false; // never drop user/system messages here
+      if (n - i <= dropOldAfter) return false; // messages newer than dropOldAssistantAfterMessages stay verbatim
+      if (m.role === "system") return false;
+      if (m.role === "user" && cfg.context.keepAllUserMessages) return false;
+      if (!["assistant", "tool", "user"].includes(m.role)) return false;
       if (m.journalMessageId) return false;
       if (!coverageOk(m)) return false;
     }

@@ -93,6 +93,12 @@ export class MemoryEngine {
      * messages may be carried into the next provider request as a safety net.
      */
     pendingForInjection(sessionId, presentJournalIds) {
+        if (this.cfg.queue.recoverOnOpen) {
+            // A process that crashed/restarted within inFlightTimeoutMs leaves rows in_flight;
+            // sweep them on later requests once the timeout has elapsed instead of leaving
+            // them stuck forever (only the open-time sweep existed before).
+            this.journal.recoverStaleInFlight(this.cfg.queue.inFlightTimeoutMs, this.now());
+        }
         const present = new Set(presentJournalIds);
         const pending = this.journal
             .pending(sessionId, { includeUncertain: false })
@@ -233,53 +239,8 @@ export class MemoryEngine {
                     deny("repair", raw.id);
                     continue;
                 }
-                let repairOp = raw;
-                if (context.actor === "model" || context.actor === "tool") {
-                    // Repair must obey the same trust rules as update/insert: no trust
-                    // escalation, no pinning of untrusted records, and no rewriting a
-                    // trusted record's meaning while keeping its trust.
-                    const trusted = isTrustedForPin(rec.trust);
-                    const next = { ...repairOp };
-                    if (repairOp.patch && typeof repairOp.patch === "object") {
-                        const patch = { ...repairOp.patch };
-                        delete patch.trust;
-                        const semantic = patch.content !== undefined ||
-                            patch.category !== undefined ||
-                            patch.sourceMessageId !== undefined ||
-                            patch.sourceRef !== undefined;
-                        if (trusted && semantic) {
-                            patch.trust = "model";
-                            patch.pinned = false;
-                            this.memory.recordEvent("trust_downgrade", context.projectId, context.sessionId ?? null, {
-                                memoryId: rec.id,
-                                reason: "trusted_record_repaired_without_user_provenance",
-                            });
-                        }
-                        else if (patch.pinned === true && !trusted) {
-                            patch.pinned = false;
-                            this.memory.recordEvent("trust_downgrade", context.projectId, context.sessionId ?? null, {
-                                memoryId: rec.id,
-                                reason: "repair_pin_without_provenance",
-                            });
-                        }
-                        next.patch = patch;
-                    }
-                    if (repairOp.newRecord && typeof repairOp.newRecord === "object") {
-                        const nr = { ...repairOp.newRecord };
-                        const claimedTrusted = nr.trust === "user" || nr.trust === "project" || nr.trust === "system" || nr.trust === "developer";
-                        if (trusted || claimedTrusted || nr.pinned === true) {
-                            this.memory.recordEvent("trust_downgrade", context.projectId, context.sessionId ?? null, {
-                                memoryId: rec.id,
-                                reason: "repair_supersede_without_user_provenance",
-                            });
-                        }
-                        nr.trust = "model";
-                        nr.pinned = false;
-                        next.newRecord = nr;
-                    }
-                    repairOp = next;
-                }
-                const r = this.repair(context.projectId, [repairOp], context.actor);
+                const repairOp = raw;
+                const r = this.repair(context.projectId, [repairOp], context.actor, context.sessionId ?? null);
                 const first = r[0];
                 results.push({ ok: first?.ok ?? false, op: "repair", id: first?.id, record: first?.recordId ? this.memory.get(first.recordId) : undefined, error: first?.error });
                 continue;
@@ -567,7 +528,7 @@ export class MemoryEngine {
         const rows = this.db.all(`SELECT state, COUNT(*) c FROM messages ${where} GROUP BY state`, ...params);
         let pending = 0;
         for (const r of rows)
-            if (["received", "queued", "in_flight", "failed", "delivery_unknown"].includes(r.state))
+            if (["received", "queued", "in_flight", "provider_accepted", "failed", "delivery_unknown"].includes(r.state))
                 pending += r.c;
         stats.pendingMessages = pending;
         stats.messageStates = Object.fromEntries(rows.map((r) => [r.state, r.c]));
@@ -577,8 +538,8 @@ export class MemoryEngine {
     verify(projectId) {
         return this.verification.verify(projectId);
     }
-    repair(projectId, ops, actor = "model") {
-        return this.verification.repair(projectId, ops, actor);
+    repair(projectId, ops, actor = "model", sessionId = null) {
+        return this.verification.repair(projectId, ops, actor, sessionId);
     }
     // ---------------------------------------------------------------- environment
     trackFile(projectId, path) {

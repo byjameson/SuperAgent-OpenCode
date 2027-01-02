@@ -54,5 +54,5 @@ export declare class VerificationEngine {
      */
     verify(projectId: string): VerifyResult;
     countRepairs(memoryId: string): number;
-    repair(projectId: string, ops: RepairOp[], changedBy?: "model" | "user" | "system" | "adapter" | "tool"): RepairResult[];
+    repair(projectId: string, ops: RepairOp[], changedBy?: "model" | "user" | "system" | "adapter" | "tool", sessionId?: string | null): RepairResult[];
 }

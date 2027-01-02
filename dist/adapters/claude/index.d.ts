@@ -1,6 +1,7 @@
 import { type ToolResult } from "../../core/tools-service.ts";
 export declare const CLAUDE_ADAPTER_ID = "superagent-claude";
 export declare const CLAUDE_ADAPTER_VERSION = "0.1.0";
+export declare function negotiateMcpProtocolVersion(requested: unknown): string;
 export declare const CLAUDE_SESSION_META_KEY = "claude_session_context";
 export declare function claudeProjectId(projectDir: string): string;
 export declare function buildClaudeMemoryContext(blockText: string): string;

@@ -380,7 +380,7 @@ export function deepMerge<T>(base: T, patch: DeepPartial<T> | Record<string, unk
   if (!patch) return structuredClone(base);
   const out: Record<string, unknown> = structuredClone(base) as Record<string, unknown>;
   for (const [key, value] of Object.entries(patch)) {
-    if (value === undefined) continue;
+    if (value === undefined || value === null) continue;
     const cur = out[key];
     if (isPlainObject(cur) && isPlainObject(value)) {
       // Pricing maps are replaced per key, merged shallowly at map level is fine here.
@@ -392,35 +392,85 @@ export function deepMerge<T>(base: T, patch: DeepPartial<T> | Record<string, unk
   return out as T;
 }
 
+/** Coerce arbitrary JSON config values back to the shape/types of the defaults. */
+function sanitizeConfigValue(defaultValue: unknown, value: unknown): unknown {
+  if (Array.isArray(defaultValue)) {
+    if (!Array.isArray(value)) return structuredClone(defaultValue);
+    if (defaultValue.length === 0 || defaultValue.every((v) => typeof v === "string")) {
+      return value.filter((v): v is string => typeof v === "string");
+    }
+    return structuredClone(value);
+  }
+  if (isPlainObject(defaultValue)) {
+    if (Object.keys(defaultValue).length === 0) {
+      // Free-form maps such as cacheOptimizer.pricing.
+      return isPlainObject(value) ? structuredClone(value) : structuredClone(defaultValue);
+    }
+    const source = isPlainObject(value) ? value : {};
+    const out = structuredClone(defaultValue) as Record<string, unknown>;
+    for (const key of Object.keys(out)) out[key] = sanitizeConfigValue(out[key], source[key]);
+    return out;
+  }
+  if (typeof defaultValue === "number") {
+    return typeof value === "number" && Number.isFinite(value) ? value : defaultValue;
+  }
+  if (typeof defaultValue === "boolean") {
+    return typeof value === "boolean" ? value : defaultValue;
+  }
+  if (typeof defaultValue === "string") {
+    return typeof value === "string" ? value : defaultValue;
+  }
+  return value === undefined ? defaultValue : value;
+}
+
+function sanitizeConfig(cfg: EngineConfig, defaults: EngineConfig): EngineConfig {
+  const out = sanitizeConfigValue(defaults, cfg) as EngineConfig;
+  if (!["off", "audit", "safe", "custom", "plugin", "minimal"].includes(out.promptOptimizer.mode)) {
+    out.promptOptimizer.mode = defaults.promptOptimizer.mode;
+  }
+  if (out.memoryInjection.taskSelection !== "focused" && out.memoryInjection.taskSelection !== "all") {
+    out.memoryInjection.taskSelection = defaults.memoryInjection.taskSelection;
+  }
+  return out;
+}
+
 export function resolveConfig(options?: {
   overrides?: DeepPartial<EngineConfig> | Record<string, unknown>;
   configPath?: string;
   dataDir?: string;
 }): EngineConfig {
-  let cfg = defaultConfig();
-  if (options?.dataDir) cfg.dataDir = resolve(options.dataDir);
+  const defaults = defaultConfig();
+  let cfg = structuredClone(defaults);
+  const initialDataDir = options?.dataDir ? resolve(options.dataDir) : cfg.dataDir;
   const overrideCfgPath =
     options?.overrides && typeof (options.overrides as Record<string, unknown>).configPath === "string"
       ? String((options.overrides as Record<string, unknown>).configPath)
       : "";
   const explicitConfigPath = options?.configPath || overrideCfgPath;
-  cfg.configPath = explicitConfigPath ? resolve(explicitConfigPath) : join(cfg.dataDir, "config.json");
+  const initialConfigPath = explicitConfigPath ? resolve(explicitConfigPath) : join(initialDataDir, "config.json");
+  cfg.dataDir = initialDataDir;
+  cfg.configPath = initialConfigPath;
 
   // 1) config file (defaults < file)
   if (cfg.configPath && existsSync(cfg.configPath)) {
     try {
-      const raw = JSON.parse(readFileSync(cfg.configPath, "utf8")) as Record<string, unknown>;
-      cfg = deepMerge(cfg, raw);
+      const raw = JSON.parse(readFileSync(cfg.configPath, "utf8")) as unknown;
+      if (isPlainObject(raw)) {
+        // File contents must not redirect the data directory or config path.
+        cfg = sanitizeConfig(deepMerge(cfg, raw), defaults);
+      }
     } catch (err) {
       // A broken config must not take the harness down. Fall back to defaults and expose via debug log.
       if (process.env.ADAPTIVE_MEMORY_DEBUG) console.error("[adaptive-memory] config parse failed:", err);
     }
   }
+  cfg.dataDir = initialDataDir;
+  cfg.configPath = initialConfigPath;
   // 2) explicit caller overrides win over the file
-  if (options?.overrides) cfg = deepMerge(cfg, options.overrides);
+  if (options?.overrides) cfg = sanitizeConfig(deepMerge(cfg, options.overrides), defaults);
   // dataDir/configPath are controlled by the caller, not by file contents.
-  if (options?.dataDir) cfg.dataDir = resolve(options.dataDir);
-  cfg.configPath = resolve(cfg.configPath);
+  if (options?.dataDir) cfg.dataDir = initialDataDir;
+  cfg.configPath = explicitConfigPath ? resolve(explicitConfigPath) : initialConfigPath;
   return cfg;
 }
 

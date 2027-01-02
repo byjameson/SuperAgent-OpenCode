@@ -13,7 +13,7 @@ import { tuiStatusPath, type TuiStatusSnapshot } from "./status.ts";
 function resolveDataDir(options: Record<string, unknown> | undefined): string {
   const opt = typeof options?.dataDir === "string" && options.dataDir ? resolve(options.dataDir) : "";
   if (opt) return opt;
-  const env = process.env.SUPERAGENT_DIR || process.env.ADAPTIVE_MEMORY_DIR;
+  const env = process.env.ADAPTIVE_MEMORY_DIR || process.env.SUPERAGENT_DIR;
   if (env && env.trim()) return resolve(env);
   const current = join(homedir(), ".superagent", "engine");
   if (!existsSync(current)) {

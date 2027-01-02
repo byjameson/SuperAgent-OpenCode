@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { MemoryEngine } from "../src/core/index.ts";
 import { createCodexMcpServer, handleCodexHook, codexProjectId } from "../src/adapters/codex/index.ts";
 import { writeCodexMarketplace } from "../src/adapters/codex/plugin.ts";
+import { createClaudeMcpServer } from "../src/adapters/claude/index.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
@@ -287,6 +288,19 @@ test("Codex post-compact memory injection, compaction metrics, and large tool-ou
     assert.match(out?.reason, /\[SuperAgent archive note\]/);
     assert.match(out?.reason, /not a failure/);
     assert.match(out?.reason, /history/);
+    const hist = handleCodexHook(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "s_codex_compact",
+        cwd,
+        tool_name: "mcp__adaptive_memory__history",
+        tool_use_id: "call_codex_hist",
+        tool_input: {},
+        tool_response: [{ type: "text", text: "Y".repeat(25_000) }],
+      },
+      env,
+    );
+    assert.equal(hist.output, undefined, "history MCP output is protected and must not be re-archived/compressed");
     const small = handleCodexHook(
       {
         hook_event_name: "PostToolUse",
@@ -306,6 +320,8 @@ test("Codex post-compact memory injection, compaction metrics, and large tool-ou
       const row = engine.db.get<{ bytes: number; content: string }>("SELECT bytes, content FROM tool_outputs WHERE session_id = 's_codex_compact' AND call_id = 'call_codex_big'");
       assert.ok(row && row.bytes >= 25_000);
       assert.ok(row!.content.startsWith("XXXX"));
+      const histRow = engine.db.get<{ c: number }>("SELECT 1 c FROM tool_outputs WHERE session_id = 's_codex_compact' AND call_id = 'call_codex_hist'");
+      assert.equal(histRow, undefined, "protected history MCP output must not be archived again");
       const kinds = engine.db.all<{ kind: string }>("SELECT DISTINCT kind FROM metric_events");
       const names = kinds.map((k) => k.kind);
       assert.ok(names.includes("compaction_pre"));
@@ -358,6 +374,70 @@ test("Codex PostToolUse loop guard warns on repeated identical tool calls", () =
       assert.equal(errors?.c, 0);
     } finally {
       engine.close();
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("Codex UserPromptSubmit without turn_id journals repeated identical prompts separately", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-codex-repeat-"));
+  const cwd = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(cwd, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const env = { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir };
+  try {
+    const event = { hook_event_name: "UserPromptSubmit", session_id: "s_codex_repeat", cwd, prompt: "Repeat this exact Codex prompt." };
+    const first = handleCodexHook(event, env);
+    const second = handleCodexHook(event, env);
+    assert.equal(first.warning, undefined);
+    assert.equal(second.warning, undefined);
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      const messages = engine.journal.listMessages("s_codex_repeat");
+      assert.equal(messages.length, 2);
+      assert.ok(messages.every((m) => m.content === "Repeat this exact Codex prompt."));
+      assert.notEqual(messages[0].messageId, messages[1].messageId);
+      assert.equal(engine.checkpoints.list("s_codex_repeat").length, 2);
+      const errors = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'adapter_error'");
+      assert.equal(errors?.c, 0);
+    } finally {
+      engine.close();
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("MCP stdio servers return JSON-RPC parse errors and negotiate supported protocol versions", () => {
+  const root = mkdtempSync(join(tmpdir(), "am-mcp-proto-"));
+  const dataDir = join(root, "data");
+  mkdirSync(dataDir, { recursive: true });
+  const env = { ...process.env, ADAPTIVE_MEMORY_DIR: dataDir };
+  try {
+    for (const name of ["codex", "claude"]) {
+      const server = name === "codex" ? createCodexMcpServer(env) : createClaudeMcpServer(env);
+      try {
+        const init = server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "9999-01-01" } });
+        assert.equal((init?.result as any)?.protocolVersion, "2025-06-18");
+        const initSupported = server.handle({ jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "2025-03-26" } });
+        assert.equal((initSupported?.result as any)?.protocolVersion, "2025-03-26");
+      } finally {
+        server.close();
+      }
+    }
+    for (const script of ["codex", "claude"]) {
+      const mcpPath = join(repoRoot, "src", "adapters", script, "mcp-server.ts");
+      const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", mcpPath], {
+        input: "{not-json\n",
+        env,
+        encoding: "utf8",
+        timeout: 30_000,
+      });
+      assert.equal(res.status, 0, res.stderr);
+      const response = JSON.parse(res.stdout.trim().split(/\r?\n/)[0]);
+      assert.equal(response.error?.code, -32700);
     }
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });

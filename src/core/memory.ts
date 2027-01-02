@@ -210,12 +210,13 @@ export class MemoryStore {
       const hash = contentHash(content);
       const dedupe = input.dedupe !== false && opts?.dedupe !== false;
       if (dedupe) {
+        const sessionClause = scope === "session" ? " AND session_id IS ?" : "";
+        const params: (string | null)[] = [input.projectId, scope, branchId];
+        if (scope === "session") params.push(input.sessionId ?? null);
+        params.push(hash);
         const existing = this.db.get<MemoryRow>(
-          "SELECT * FROM memories WHERE project_id = ? AND scope = ? AND branch_id = ? AND content_hash = ? AND status = 'active' ORDER BY created_at ASC LIMIT 1",
-          input.projectId,
-          scope,
-          branchId,
-          hash,
+          `SELECT * FROM memories WHERE project_id = ? AND scope = ? AND branch_id = ?${sessionClause} AND content_hash = ? AND status = 'active' ORDER BY created_at ASC LIMIT 1`,
+          ...params,
         );
         if (existing) {
           const record = rowToRecord(existing);
@@ -405,9 +406,10 @@ export class MemoryStore {
       trust?: TrustLevel;
     },
   ): MemoryRecord | undefined {
-    if (ids.length < 2) return ids[0] ? this.get(ids[0]) : undefined;
+    const uniqueIds = [...new Set(ids)];
+    if (uniqueIds.length < 2) return uniqueIds[0] ? this.get(uniqueIds[0]) : undefined;
     return this.db.tx(() => {
-      const records = ids.map((id) => this.get(id)).filter((r): r is MemoryRecord => !!r);
+      const records = uniqueIds.map((id) => this.get(id)).filter((r): r is MemoryRecord => !!r);
       if (records.length < 2) return records[0];
       const primary = records[0];
       const mergedContent = opts?.content?.trim() || mergeContents(records.map((r) => r.content));
@@ -427,7 +429,7 @@ export class MemoryStore {
       const updated = this.update(
         primary.id,
         patch,
-        { changedBy: opts?.changedBy ?? "model", reason: opts?.reason ?? `merge: ${ids.join(",")}` },
+        { changedBy: opts?.changedBy ?? "model", reason: opts?.reason ?? `merge: ${uniqueIds.join(",")}` },
       );
       for (const r of records.slice(1)) {
         this.update(r.id, { status: "superseded", supersededBy: primary.id, pinned: false }, { changedBy: opts?.changedBy ?? "model", reason: `merge: into ${primary.id}` });

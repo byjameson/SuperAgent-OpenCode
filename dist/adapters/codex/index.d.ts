@@ -1,6 +1,7 @@
 import { type ToolResult } from "../../core/tools-service.ts";
 export declare const CODEX_ADAPTER_ID = "superagent-codex";
 export declare const CODEX_ADAPTER_VERSION = "0.1.0";
+export declare function negotiateMcpProtocolVersion(requested: unknown): string;
 export declare const CODEX_SESSION_META_KEY = "codex_session_context";
 export declare function codexProjectId(projectDir: string): string;
 export declare function buildCodexMemoryContext(blockText: string): string;

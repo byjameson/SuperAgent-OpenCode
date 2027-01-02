@@ -29,6 +29,7 @@ import { newRequestRef } from "../../core/journal.js";
 import { sha256 } from "../../core/ids.js";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS } from "../../core/tools-service.js";
 import { findRepeatedSignature, formatLoopGuardWarning, stableLoopSignature, stableTextSignature } from "../../core/loop-guard.js";
+import { isProtectedToolName } from "../../core/context.js";
 import { writeStatusSnapshot } from "./status.js";
 import { CumulativeUsageTracker, analyzeMessages, applyPlanToMessages, buildMemoryInjectionText, LATE_ATTACH_BOOTSTRAP_HINT, EMPTY_MEMORY_ONBOARDING_HINT, extractFilePathsFromInput, extractResultValue, normalizeCumulativeUsage, partsOf, pendingToOcMessages, toolOutputArchiveId, toolResultToText, } from "./messages.js";
 export const ADAPTER_ID = "superagent";
@@ -310,7 +311,7 @@ export const plugin = {
                             // losslessly. Re-archiving them duplicates storage and creates archive-of-archive refs
                             // (history outputs retrieved again from history) that the model can chase in a loop.
                             // The archiving of the message stub below still provides drop coverage for the group.
-                            if (toolName.toLowerCase() === "history") {
+                            if (isProtectedToolName(toolName, ["history"])) {
                                 derivedHistoryResult = true;
                                 continue;
                             }
@@ -331,7 +332,12 @@ export const plugin = {
                             }
                             archiveIds.push(rec.id);
                         }
-                        if (archiveIds.length > 1 && a.archiveId && !derivedHistoryResult) {
+                        if (derivedHistoryResult) {
+                            // No archive row is created for derived history reads; clear the synthetic
+                            // archiveId so compression can never emit a note pointing at a missing tool output.
+                            a.archiveId = undefined;
+                        }
+                        else if (archiveIds.length > 1 && a.archiveId) {
                             if (!engine.archive.getToolOutput(a.archiveId)) {
                                 engine.archive.archiveToolOutput({
                                     id: a.archiveId,
@@ -1321,7 +1327,7 @@ export const plugin = {
                 const message = `execution interrupted: ${String(data.reason ?? "unknown")}`;
                 const ids = engine.journal
                     .listMessages(sessionId)
-                    .filter((m) => m.state === "in_flight")
+                    .filter((m) => m.state === "in_flight" || m.state === "provider_accepted")
                     .map((m) => m.messageId);
                 if (ids.length > 0)
                     engine.journal.markDeliveryUnknown(ids, message);

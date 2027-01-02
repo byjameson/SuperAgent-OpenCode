@@ -19,6 +19,7 @@ import { MemoryEngine } from "../../core/engine.ts";
 import { sha256 } from "../../core/ids.ts";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS, type ToolCallContext, type ToolResult } from "../../core/tools-service.ts";
 import { LoopGuardStore } from "../../core/loop-guard.ts";
+import { isProtectedToolName } from "../../core/context.ts";
 
 export const name = "superagent-dsh";
 export const inject: string[] = [];
@@ -127,13 +128,16 @@ function extractText(content: unknown): string {
   return "";
 }
 
-function toolCallContextFromExec(exec: any, fallback: { projectDir: string; projectId: string }): ToolCallContext {
+function toolCallContextFromExec(
+  exec: any,
+  fallback: { projectDir: string; projectId: string; projectIdFor: (cwd?: string | null) => string },
+): ToolCallContext {
   const agent = exec?.agent ?? exec?.caller ?? exec;
   const session = agent?.session ?? exec?.session;
   const cwd = session?.header?.cwd ?? session?.meta?.cwd ?? agent?.cwd ?? exec?.cwd ?? fallback.projectDir;
   const sessionId = typeof session?.id === "string" ? session.id : typeof exec?.sessionId === "string" ? exec.sessionId : null;
   return {
-    projectId: cwd && cwd !== fallback.projectDir ? dshProjectId(cwd) : fallback.projectId,
+    projectId: fallback.projectIdFor(cwd),
     sessionId,
     branchId: sessionId ?? undefined,
     agent: "deepseek-harness",
@@ -141,7 +145,11 @@ function toolCallContextFromExec(exec: any, fallback: { projectDir: string; proj
   };
 }
 
-function toolDefinition(key: "memory" | "memory_search" | "history", service: MemoryToolService, fallback: { projectDir: string; projectId: string }) {
+function toolDefinition(
+  key: "memory" | "memory_search" | "history",
+  service: MemoryToolService,
+  fallback: { projectDir: string; projectId: string; projectIdFor: (cwd?: string | null) => string },
+) {
   const schema = MEMORY_TOOL_SCHEMAS[key];
   return {
     name: schema.name,
@@ -185,7 +193,9 @@ export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
   const dataDir = config.dataDir || process.env.ADAPTIVE_MEMORY_DIR || defaultDshDataDir();
   const configPath = config.configPath || process.env.ADAPTIVE_MEMORY_CONFIG || undefined;
   const projectDir = resolve(config.projectDir || process.env.ADAPTIVE_MEMORY_PROJECT_DIR || process.cwd());
-  const projectId = config.projectId || dshProjectId(projectDir);
+  const explicitProjectId = typeof config.projectId === "string" && config.projectId.trim() ? config.projectId.trim() : null;
+  const projectIdFor = (cwd?: string | null): string => explicitProjectId ?? dshProjectId(cwd ? resolve(cwd) : projectDir);
+  const projectId = projectIdFor(projectDir);
   let engine: MemoryEngine | undefined;
   try {
     engine = new MemoryEngine({ dataDir, configPath });
@@ -195,7 +205,9 @@ export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
   const activeEngine = engine;
   const service = new MemoryToolService(activeEngine);
   const loopGuard = new LoopGuardStore(activeEngine.db, activeEngine.cfg.loopGuard);
-  const fallback = { projectDir, projectId };
+  const fallback = { projectDir, projectId, projectIdFor };
+  const toolNamesByCall = new Map<string, string>();
+  const callKey = (sessionId: string, callId: string): string => `${sessionId}|${callId}`;
   const logAdapterError = (where: string, err: unknown, sessionId: string | null = null): void => {
     try {
       const message = err instanceof Error ? err.message : String(err);
@@ -240,11 +252,17 @@ export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
       promptCtx.systemPrompt.context({
         name: "adaptive-memory",
         order: 150,
-        text: () => {
+        text: (promptContext: any) => {
           try {
             if (!activeEngine.cfg.memoryInjection.enabled) return "";
+            const promptCwd =
+              typeof promptContext?.session?.header?.cwd === "string"
+                ? promptContext.session.header.cwd
+                : typeof promptContext?.session?.meta?.cwd === "string"
+                  ? promptContext.session.meta.cwd
+                  : undefined;
             const b = activeEngine.retrieval.buildMemoryBlock({
-              projectId,
+              projectId: projectIdFor(promptCwd),
               sessionId: null,
               maxTokens: activeEngine.cfg.memoryInjection.maxTokens,
               maxRecords: activeEngine.cfg.memoryInjection.maxRecords,
@@ -279,6 +297,8 @@ export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
           const text = extractText(content);
           const tool = typeof exec?.name === "string" ? exec.name : "tool";
           const tctx = toolCallContextFromExec(exec, fallback);
+          const callId = typeof exec?.callId === "string" ? exec.callId : "";
+          if (tctx.sessionId && callId) toolNamesByCall.set(callKey(tctx.sessionId, callId), tool);
           const warning = tctx.sessionId ? loopGuard.recordToolCall(tctx.sessionId, tool, loopGuardInput(exec, text)) : null;
           if (warning) {
             try {
@@ -293,16 +313,16 @@ export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
           }
           // history retrieve/search results are explicit on-demand archive reads. Compressing them
           // again causes a retrieve -> recompress -> retrieve loop (same protection as OpenCode).
-          const protectedTools = new Set(activeEngine.cfg.context.protectedToolOutputs.map((t) => String(t).trim().toLowerCase()));
-          const isProtected = protectedTools.has(tool.trim().toLowerCase());
+          const isProtected = isProtectedToolName(tool, activeEngine.cfg.context.protectedToolOutputs ?? []);
           if (!activeEngine.cfg.dsh.compressToolOutputs || isProtected || !decision || decision.kind !== "accept") {
             return warning ? appendLoopWarning(decision, content, text, warning.text) : decision;
           }
           if (!text || text.length <= activeEngine.cfg.dsh.compressToolOutputChars) {
             return warning ? appendLoopWarning(decision, content, text, warning.text) : decision;
           }
-          const callId = typeof exec?.callId === "string" ? exec.callId : "";
-          if (!callId || !tctx.sessionId) return decision;
+          if (!callId || !tctx.sessionId) {
+            return warning ? appendLoopWarning(decision, content, text, warning.text) : decision;
+          }
           let id = "";
           const existing = activeEngine.archive.findToolOutputByCallId(tctx.sessionId, callId);
           if (existing) id = existing.id;
@@ -337,8 +357,19 @@ export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
     try {
       const sessionId = typeof session?.id === "string" ? session.id : "";
       if (!sessionId || !event || typeof event !== "object") return;
-      const cwd = typeof session?.header?.cwd === "string" ? session.header.cwd : projectDir;
-      const sessProjectId = dshProjectId(cwd);
+      const cwd =
+        typeof session?.header?.cwd === "string"
+          ? session.header.cwd
+          : typeof session?.meta?.cwd === "string"
+            ? session.meta.cwd
+            : projectDir;
+      const sessProjectId = projectIdFor(cwd);
+      if (event.type === "tool/call") {
+        const callId = typeof event.data?.callId === "string" ? event.data.callId : "";
+        const toolName = typeof event.data?.name === "string" ? event.data.name : "";
+        if (callId && toolName) toolNamesByCall.set(callKey(sessionId, callId), toolName);
+        return;
+      }
       if (event.type === "user/message") {
         const msg = event.data ?? {};
         const text = extractText(msg.content ?? msg);
@@ -373,6 +404,18 @@ export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
         if (!callId) return;
         const content = extractText(msg.content ?? event.data?.content ?? event.data);
         if (!content) return;
+        const key = callKey(sessionId, callId);
+        const toolName = String(
+          event.data?.name ??
+            event.data?.tool ??
+            msg?.source?.name ??
+            msg?.source?.tool ??
+            msg?.name ??
+            toolNamesByCall.get(key) ??
+            "tool",
+        );
+        toolNamesByCall.delete(key);
+        if (isProtectedToolName(toolName, activeEngine.cfg.context.protectedToolOutputs ?? [])) return;
         const id = `out_${sha256(`${sessionId}|${callId}`).slice(0, 20)}`;
         if (!activeEngine.archive.findToolOutputByCallId(sessionId, callId)) {
           const isError = event.data?.error !== undefined || msg?.isError === true;
@@ -380,13 +423,13 @@ export function apply(ctx: any, rawConfig: DshAdapterConfig = {}): void {
             id,
             sessionId,
             projectId: sessProjectId,
-            tool: typeof event.data?.name === "string" ? event.data.name : "tool",
+            tool: toolName,
             callId,
             messageId: typeof msg.id === "string" ? msg.id : null,
             content: truncateText(content, activeEngine.cfg.retention.maxToolOutputBytes),
             exitCode: isError ? 1 : null,
           });
-          activeEngine.metrics.recordEvent("tool_output_archived", { sessionId, projectId: sessProjectId, data: { tool: "tool", callId, bytes: content.length } });
+          activeEngine.metrics.recordEvent("tool_output_archived", { sessionId, projectId: sessProjectId, data: { tool: toolName, callId, bytes: content.length } });
         }
         return;
       }

@@ -16,8 +16,15 @@ import { MemoryEngine } from "../../core/engine.js";
 import { sha256 } from "../../core/ids.js";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS } from "../../core/tools-service.js";
 import { LoopGuardStore } from "../../core/loop-guard.js";
+import { isProtectedToolName } from "../../core/context.js";
 export const CODEX_ADAPTER_ID = "superagent-codex";
 export const CODEX_ADAPTER_VERSION = "0.1.0";
+const SUPPORTED_MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
+export function negotiateMcpProtocolVersion(requested) {
+    return typeof requested === "string" && SUPPORTED_MCP_PROTOCOL_VERSIONS.includes(requested)
+        ? requested
+        : SUPPORTED_MCP_PROTOCOL_VERSIONS[0];
+}
 export const CODEX_SESSION_META_KEY = "codex_session_context";
 const MAX_TRACKED_FILE_BYTES = 2_000_000;
 const MEMORY_USAGE_HINT = "Keep `memory` current (update/merge, never duplicate; maintain Goals/Subgoals and task progress; supersede/invalidate/archive obsolete, contradictory, or nonsense records instead of keeping them active). Use `memory_search` for records not shown, and `history` for original messages/archived tool output.";
@@ -203,7 +210,23 @@ export function handleCodexHook(rawEvent, env = process.env) {
         if (eventName === "UserPromptSubmit") {
             const prompt = typeof ev.prompt === "string" ? ev.prompt : "";
             const turnId = String(ev.turn_id || "");
-            const messageId = `codex:${sessionId}:${turnId || sha256(prompt).slice(0, 16)}`;
+            const baseId = `codex:${sessionId}:${turnId || sha256(prompt).slice(0, 16)}`;
+            let messageId = baseId;
+            if (!turnId) {
+                // Real Codex UserPromptSubmit payloads do not include turn_id. Use a
+                // per-session suffix so repeated identical prompts are journaled separately,
+                // while an explicit turn_id (if supplied by a host/wrapper) stays idempotent.
+                try {
+                    const existing = engine.journal.listMessages(sessionId);
+                    let suffix = 2;
+                    while (existing.some((m) => m.messageId === messageId)) {
+                        messageId = `${baseId}:${suffix++}`;
+                    }
+                }
+                catch {
+                    // fall back to the base id if the journal lookup fails
+                }
+            }
             const res = engine.journalMessage({
                 messageId,
                 sessionId,
@@ -251,9 +274,12 @@ export function handleCodexHook(rawEvent, env = process.env) {
         if (eventName === "PostToolUse") {
             const callId = String(ev.tool_use_id || "");
             const tool = String(ev.tool_name || "tool");
+            // `history` (including MCP names like mcp__superagent__history) returns archive
+            // reads. Re-archiving/compressing them duplicates storage and creates retrieve loops.
+            const protectedTool = isProtectedToolName(tool, cfg.context.protectedToolOutputs ?? []);
             let archivedId = "";
             let archivedChars = 0;
-            if (cfg.retention.archiveMessages && callId) {
+            if (cfg.retention.archiveMessages && callId && !protectedTool) {
                 const existing = engine.archive.findToolOutputByCallId(sessionId, callId);
                 if (!existing) {
                     const content = toolResponseText(ev.tool_response);
@@ -403,7 +429,7 @@ export function createCodexMcpServer(env = process.env) {
         try {
             if (msg.method === "initialize") {
                 return respond({
-                    protocolVersion: typeof params.protocolVersion === "string" && params.protocolVersion ? params.protocolVersion : "2025-06-18",
+                    protocolVersion: negotiateMcpProtocolVersion(params.protocolVersion),
                     capabilities: { tools: {} },
                     serverInfo: { name: CODEX_ADAPTER_ID, version: CODEX_ADAPTER_VERSION },
                 });

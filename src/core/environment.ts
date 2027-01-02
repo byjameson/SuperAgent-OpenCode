@@ -115,6 +115,10 @@ export class EnvironmentTracker {
         );
         for (const ref of refs) stale.add(ref.memory_id);
         // If the file did not exist before and still doesn't, no change.
+      } else {
+        // Refresh checked_at for unchanged files too so bounded revalidation rotates
+        // through all tracked files instead of starving newer rows forever.
+        this.db.run("UPDATE file_states SET checked_at = ? WHERE project_id = ? AND path = ?", now, projectId, row.path);
       }
     }
     return { checked: rows.length, changed, staleMemoryIds: [...stale] };

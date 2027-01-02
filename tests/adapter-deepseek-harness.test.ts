@@ -253,3 +253,91 @@ test("DeepSeek Harness post-execute protects history outputs and adds loop-guard
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
+
+test("DeepSeek Harness projectId override and session cwd stay consistent across tools, injection and events", async () => {
+  const root = mkdtempSync(join(tmpdir(), "am-dsh-pid-"));
+  const projA = join(root, "proj-a");
+  const projB = join(root, "proj-b");
+  const dataDir = join(root, "data");
+  mkdirSync(projA, { recursive: true });
+  mkdirSync(projB, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const fake = makeFakeDsh();
+  try {
+    dshAdapter.apply(fake.ctx, { dataDir, projectDir: projA, projectId: "pid_override" });
+    const exec = { agent: { session: { id: "s_dsh_pid", header: { cwd: projB } } } };
+    const insert = JSON.parse(
+      await fake.tools.get("memory").execute(
+        { ops: [{ op: "insert", record: { category: "Known Facts", content: "Override project fact", importance: 0.9 } }] },
+        exec,
+      ),
+    );
+    assert.equal(insert.ok, true);
+    const promptText = fake.contexts[0].text({ session: { header: { cwd: projB } } });
+    assert.match(promptText, /Override project fact/);
+    fake.ctx.emit(
+      "session/event",
+      { id: "s_dsh_pid", header: { cwd: projB } },
+      { type: "user/message", seq: 1, time: Date.now(), data: { id: "msg_pid_1", role: "user", content: [{ type: "text", text: "hello" }], source: { kind: "user" } } },
+    );
+    fake.ctx.dispose();
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      const record = engine.memory.list({ projectId: "pid_override" }, { limit: 10 }).find((r) => r.content === "Override project fact");
+      assert.ok(record, "memory write must use the explicit projectId override");
+      assert.equal(engine.journal.getMessage("msg_pid_1")?.projectId, "pid_override");
+    } finally {
+      engine.close();
+    }
+  } finally {
+    fake.ctx.dispose();
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("DeepSeek Harness skips re-archiving history session events and keeps loop-guard warnings when callId is missing", async () => {
+  const root = mkdtempSync(join(tmpdir(), "am-dsh-hist-"));
+  const projectDir = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(projectDir, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const fake = makeFakeDsh();
+  try {
+    dshAdapter.apply(fake.ctx, { dataDir, projectDir });
+    const session = { id: "s_dsh_hist", header: { cwd: projectDir } };
+    fake.ctx.emit("session/event", session, { type: "tool/call", seq: 1, time: Date.now(), data: { callId: "call_hist_evt", name: "history" } });
+    fake.ctx.emit("session/event", session, {
+      type: "tool/result",
+      seq: 2,
+      time: Date.now(),
+      data: {
+        message: {
+          id: "tr_hist_evt",
+          role: "tool",
+          source: { kind: "tool", callId: "call_hist_evt" },
+          content: [{ type: "text", text: "HISTORY_EVENT_OUTPUT ".repeat(200) }],
+        },
+      },
+    });
+    const handler = (fake.listeners.get("tools/post-execute") ?? [])[0] as (exec: any, result: any, next: () => Promise<any>) => Promise<any>;
+    const big = "L".repeat(25_000);
+    const accept = async () => ({ kind: "accept", content: [{ type: "text", text: big }] });
+    const exec = () => ({ agent: { session }, name: "read", args: { path: "same.txt" } });
+    const first = await handler(exec(), { content: [{ type: "text", text: big }] }, accept);
+    const second = await handler(exec(), { content: [{ type: "text", text: big }] }, accept);
+    const third = await handler(exec(), { content: [{ type: "text", text: big }] }, accept);
+    assert.equal(first.content[0].text, big);
+    assert.equal(second.content[0].text, big);
+    assert.match(JSON.stringify(third), /SuperAgent loop guard/);
+    fake.ctx.dispose();
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      assert.equal(engine.archive.findToolOutputByCallId("s_dsh_hist", "call_hist_evt"), undefined);
+    } finally {
+      engine.close();
+    }
+  } finally {
+    fake.ctx.dispose();
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});

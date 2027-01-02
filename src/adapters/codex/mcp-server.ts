@@ -15,6 +15,7 @@ rl.on("line", (line) => {
   try {
     message = JSON.parse(trimmed);
   } catch {
+    process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } })}\n`);
     return;
   }
   const response = server.handle(message);

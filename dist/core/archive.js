@@ -208,7 +208,10 @@ export class ArchiveStore {
            FROM archived_messages_fts JOIN archived_messages m ON m.message_id = archived_messages_fts.message_id
            WHERE archived_messages_fts MATCH ? ${msgWhere} ORDER BY rank LIMIT ?`, fts, ...msgParams, limit);
                 for (const r of rows) {
-                    hits.push({ kind: "message", id: r.message_id, sessionId: r.session_id, projectId: r.project_id, label: r.role, snippet: r.text.slice(0, 240), score: 1 / (1 + Math.abs(r.rank)) });
+                    const rank = r.rank;
+                    const mag = Math.abs(rank);
+                    const score = rank <= 0 ? mag / (1 + mag) : 1 / (1 + mag);
+                    hits.push({ kind: "message", id: r.message_id, sessionId: r.session_id, projectId: r.project_id, label: r.role, snippet: r.text.slice(0, 240), score });
                 }
             }
             catch {
@@ -230,7 +233,10 @@ export class ArchiveStore {
            FROM tool_outputs_fts JOIN tool_outputs o ON o.id = tool_outputs_fts.id
            WHERE tool_outputs_fts MATCH ? ${toolWhere} ORDER BY rank LIMIT ?`, fts, ...toolParams, limit);
                 for (const r of rows) {
-                    hits.push({ kind: "tool_output", id: r.id, sessionId: r.session_id, projectId: r.project_id, label: r.tool, snippet: r.summary || r.content.slice(0, 240), score: 1 / (1 + Math.abs(r.rank)) });
+                    const rank = r.rank;
+                    const mag = Math.abs(rank);
+                    const score = rank <= 0 ? mag / (1 + mag) : 1 / (1 + mag);
+                    hits.push({ kind: "tool_output", id: r.id, sessionId: r.session_id, projectId: r.project_id, label: r.tool, snippet: r.summary || r.content.slice(0, 240), score });
                 }
             }
             catch {

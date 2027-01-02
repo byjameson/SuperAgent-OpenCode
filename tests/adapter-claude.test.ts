@@ -281,9 +281,25 @@ test("Claude PreCompact instructions, post-compact memory injection, and large t
       },
       env,
     );
-    const updatedMcp = (mcpBig.output as any)?.hookSpecificOutput?.updatedToolOutput;
-    assert.equal(typeof updatedMcp, "string");
-    assert.match(updatedMcp, /\[SuperAgent archive note\]/);
+    assert.equal(mcpBig.output, undefined, "history MCP output is protected and must not be re-archived/compressed");
+
+    const bigStderr = handleClaudeHook(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "s_claude_compact",
+        turn_id: "t2",
+        cwd,
+        tool_name: "Bash",
+        tool_use_id: "call_big_stderr_bash",
+        tool_input: { command: "print-stderr" },
+        tool_response: { stdout: "", stderr: "E".repeat(25_000), interrupted: false, isImage: false, noOutputExpected: false },
+      },
+      env,
+    );
+    const updatedStderr = (bigStderr.output as any)?.hookSpecificOutput?.updatedToolOutput;
+    assert.equal(typeof updatedStderr.stdout, "string");
+    assert.match(updatedStderr.stdout, /\[SuperAgent archive note\]/);
+    assert.equal(updatedStderr.stderr, "", "compressed tool output must not leave oversized stderr inline");
 
     const small = handleClaudeHook(
       {
@@ -304,6 +320,10 @@ test("Claude PreCompact instructions, post-compact memory injection, and large t
       const row = engine.db.get<{ bytes: number; content: string }>("SELECT bytes, content FROM tool_outputs WHERE session_id = 's_claude_compact' AND call_id = 'call_big_bash'");
       assert.ok(row && row.bytes >= 25_000);
       assert.ok(row!.content.startsWith("XXXX"));
+      const stderrRow = engine.db.get<{ content: string }>("SELECT content FROM tool_outputs WHERE session_id = 's_claude_compact' AND call_id = 'call_big_stderr_bash'");
+      assert.ok(stderrRow && stderrRow.content.startsWith("EEEE"));
+      const mcpRow = engine.db.get<{ c: number }>("SELECT 1 c FROM tool_outputs WHERE session_id = 's_claude_compact' AND call_id = 'call_big_mcp'");
+      assert.equal(mcpRow, undefined, "protected history MCP output must not be archived again");
       const errors = engine.db.get<{ c: number }>("SELECT COUNT(*) c FROM metric_events WHERE kind = 'adapter_error'");
       assert.equal(errors?.c, 0);
     } finally {

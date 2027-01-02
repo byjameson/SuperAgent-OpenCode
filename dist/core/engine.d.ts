@@ -136,7 +136,7 @@ export declare class MemoryEngine {
     }): CostBreakdown;
     stats(filter?: MetricsFilter): MetricsStats;
     verify(projectId: string): VerifyResult;
-    repair(projectId: string, ops: RepairOp[], actor?: "model" | "user" | "system" | "adapter" | "tool"): RepairResult[];
+    repair(projectId: string, ops: RepairOp[], actor?: "model" | "user" | "system" | "adapter" | "tool", sessionId?: string | null): RepairResult[];
     trackFile(projectId: string, path: string): FileState | undefined;
     revalidateEnvironment(projectId: string): RevalidationResult;
     /** Resolves the original source of a memory record (conversation message, tool output, or file). */

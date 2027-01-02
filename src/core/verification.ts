@@ -214,14 +214,67 @@ export class VerificationEngine {
     return count;
   }
 
-  repair(projectId: string, ops: RepairOp[], changedBy: "model" | "user" | "system" | "adapter" | "tool" = "model"): RepairResult[] {
+  repair(
+    projectId: string,
+    ops: RepairOp[],
+    changedBy: "model" | "user" | "system" | "adapter" | "tool" = "model",
+    sessionId: string | null = null,
+  ): RepairResult[] {
     const results: RepairResult[] = [];
-    for (const op of ops) {
+    for (const inputOp of ops) {
+      let op = inputOp;
       try {
         const rec = this.store.get(op.id);
         if (!rec || rec.projectId !== projectId) {
           results.push({ ok: false, id: op.id, action: op.action, error: "memory not found" });
           continue;
+        }
+        if (changedBy === "model" || changedBy === "tool") {
+          // Repair obeys the same trust rules as update/insert: no trust escalation,
+          // no pinning of untrusted records, and no rewriting a trusted record's
+          // meaning while keeping its trust.
+          const trusted =
+            rec.trust === "user" || rec.trust === "project" || rec.trust === "system" || rec.trust === "developer";
+          const next: RepairOp = { ...op };
+          if (op.patch && typeof op.patch === "object") {
+            const patch = { ...op.patch };
+            delete patch.trust;
+            const semantic =
+              patch.content !== undefined ||
+              patch.category !== undefined ||
+              patch.sourceMessageId !== undefined ||
+              patch.sourceRef !== undefined;
+            if (trusted && semantic) {
+              patch.trust = "model";
+              patch.pinned = false;
+              this.store.recordEvent("trust_downgrade", projectId, sessionId, {
+                memoryId: rec.id,
+                reason: "trusted_record_repaired_without_user_provenance",
+              });
+            } else if (patch.pinned === true && !trusted) {
+              patch.pinned = false;
+              this.store.recordEvent("trust_downgrade", projectId, sessionId, {
+                memoryId: rec.id,
+                reason: "repair_pin_without_provenance",
+              });
+            }
+            next.patch = patch;
+          }
+          if (op.newRecord && typeof op.newRecord === "object") {
+            const nr = { ...(op.newRecord as Record<string, unknown>) };
+            const claimedTrusted =
+              nr.trust === "user" || nr.trust === "project" || nr.trust === "system" || nr.trust === "developer";
+            if (trusted || claimedTrusted || nr.pinned === true) {
+              this.store.recordEvent("trust_downgrade", projectId, sessionId, {
+                memoryId: rec.id,
+                reason: "repair_supersede_without_user_provenance",
+              });
+            }
+            nr.trust = "model";
+            nr.pinned = false;
+            next.newRecord = nr;
+          }
+          op = next;
         }
         if (op.id !== undefined && this.countRepairs(op.id) >= this.config.verification.maxRepairAttempts) {
           results.push({ ok: false, id: op.id, action: op.action, error: `repair budget exhausted (${this.config.verification.maxRepairAttempts} attempts)` });
@@ -265,6 +318,10 @@ export class VerificationEngine {
           }
           if (!newId && op.newRecord) {
             const r = op.newRecord as Record<string, unknown>;
+            const evidenceSource = evidence[0] ? this.archive.getSource(evidence[0], projectId) : undefined;
+            const defaultSourceRef = evidenceSource
+              ? `${evidenceSource.kind === "tool_output" ? "tool" : "message"}:${evidenceSource.id}`
+              : `message:${evidence[0] ?? ""}`;
             const ins = this.store.insert(
               {
                 projectId,
@@ -277,7 +334,7 @@ export class VerificationEngine {
                 confidence: typeof r.confidence === "number" ? r.confidence : rec.confidence,
                 trust: (r.trust as MemoryRecord["trust"] | undefined) ?? rec.trust,
                 sourceMessageId: (r.sourceMessageId as string | null | undefined) ?? rec.sourceMessageId,
-                sourceRef: (r.sourceRef as string | null | undefined) ?? `message:${evidence[0] ?? ""}`,
+                sourceRef: (r.sourceRef as string | null | undefined) ?? defaultSourceRef,
                 pinned: typeof r.pinned === "boolean" ? r.pinned : rec.pinned,
                 verification: "verified",
                 fileRefs: rec.fileRefs,
@@ -288,7 +345,7 @@ export class VerificationEngine {
           }
           if (!newId) throw new Error("supersede requires newRecord or patch.supersededBy");
           updated = this.store.supersede(op.id, newId, { changedBy });
-          repairedId = updated?.id ?? op.id;
+          repairedId = newId;
         }
         if (!updated) {
           results.push({ ok: false, id: op.id, action: op.action, error: "repair failed" });
