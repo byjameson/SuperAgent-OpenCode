@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, renameSync, unlinkSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import type { DeepPartial, EngineConfig } from "./config.ts";
 import { lookupPricing, resolveConfig } from "./config.ts";
@@ -155,8 +155,27 @@ export class MemoryEngine {
   }
 
   backup(destination: string): void {
-    const target = resolve(destination).replace(/'/g, "''");
-    this.db.exec(`VACUUM INTO '${target}'`);
+    const target = resolve(destination);
+    const tmp = `${target}.tmp-${process.pid}-${Date.now()}`;
+    try {
+      this.db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+      // Remove stale sidecars from an older backup at the same path, then atomically replace it.
+      for (const p of [`${target}-wal`, `${target}-shm`]) {
+        try {
+          unlinkSync(p);
+        } catch {
+          // ignore missing sidecars
+        }
+      }
+      renameSync(tmp, target);
+    } catch (err) {
+      try {
+        unlinkSync(tmp);
+      } catch {
+        // ignore cleanup failure
+      }
+      throw err;
+    }
   }
 
   // ---------------------------------------------------------------- journal

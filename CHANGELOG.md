@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.16] - 2027-01-02
+
+### Fixed
+
+- **Tools/CLI:** snake_case `new_record` repair fields are normalized and copied to the replacement; tool writes can no longer spoof internal `origin_seq` to defeat checkpoint rollback; history retrieval supports line slices and `historyRetrieveMaxChars` for message/source refs and keeps serialized JSON valid when `historyRetrieveMaxChars > maxResponseChars`; CLI `--version` reads package.json; `restore-backup` runs before opening the live DB, replaces atomically and removes stale WAL/SHM; plain backups overwrite existing destinations safely; `export-memory` paginates beyond 500 records; `memories --status all --query` includes archived records.
+- **Core:** protected/allowlisted prompt sources are not hit by `stripPatterns`; DB no longer chmods pre-existing parent directories; redaction covers PGP private keys and quoted secrets with spaces; loop-guard stableStringify handles shared refs and BigInt; prefix-rebuild savings use cached token pricing; metric pruning preserves `memory_repair` events so the repair budget cannot reset.
+- **OpenCode/packaging:** `retention.archiveMessages=false` no longer emits archive notes pointing at missing rows; forked sessions are recognized from fork hooks/session info (even after restart) rather than skipped as children; cumulative usage reset detection covers cache/cost/reasoning buckets; adapter/CLI/generated plugin versions derive from package.json; all four installers pass argv without shell interpretation (binary paths with shell metacharacters work).
+- Tests: **132/132**. Published as `superagent-opencode@0.2.16`, `superagent-dsh@0.1.16`, `superagent-codex@0.1.11`, `superagent-claude@0.1.16`.
+
 ## [0.2.15] - 2027-01-02
 
 ### Fixed

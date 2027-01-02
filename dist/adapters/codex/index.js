@@ -17,8 +17,9 @@ import { sha256 } from "../../core/ids.js";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS } from "../../core/tools-service.js";
 import { LoopGuardStore } from "../../core/loop-guard.js";
 import { isProtectedToolName } from "../../core/context.js";
+import { readNearestPackageVersion } from "../../core/version.js";
 export const CODEX_ADAPTER_ID = "superagent-codex";
-export const CODEX_ADAPTER_VERSION = "0.1.0";
+export const CODEX_ADAPTER_VERSION = readNearestPackageVersion(import.meta.url);
 const SUPPORTED_MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 export function negotiateMcpProtocolVersion(requested) {
     return typeof requested === "string" && SUPPORTED_MCP_PROTOCOL_VERSIONS.includes(requested)

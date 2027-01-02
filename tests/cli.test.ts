@@ -54,7 +54,7 @@ test("CLI reads metrics, memory, archive, checkpoints and supports backup/export
 
     // help / version
     assert.equal(runCli(["help"]).status, 0);
-    assert.match(runCli(["version"]).stdout, /superagent 0\.1\.0/);
+    assert.match(runCli(["version"]).stdout, /superagent \d+\.\d+\.\d+/);
 
     // projects
     const projects = runCli(["projects", "--data-dir", dataDir, "--json"]);
@@ -193,6 +193,54 @@ test("CLI reads metrics, memory, archive, checkpoints and supports backup/export
     const badRepair = runCli(["repair", "--data-dir", dataDir, "--project", "p1", "--ops", "-"], "[not json");
     assert.equal(badRepair.status, 1);
     assert.match(badRepair.stderr, /^error:/);
+  } finally {
+    try {
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      // Windows may hold handles briefly
+    }
+  }
+});
+
+test("CLI overwrites backups, restores over existing DBs cleanly, filters archived queries and exports over 500 records", () => {
+  const root = mkdtempSync(join(tmpdir(), "ame-cli-extra-"));
+  const dataDir = join(root, "data");
+  const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false }, environment: { verifyOnIdle: false } } });
+  try {
+    for (let i = 0; i < 501; i++) {
+      engine.memory.insert({ projectId: "p1", category: "Known Facts", content: `exportable fact ${i}` }, { changedBy: "model" });
+    }
+    const archived = engine.writeMemory({ projectId: "p1", category: "Known Facts", content: "archived needle record" }, { actor: "model" }).record;
+    engine.memory.archive(archived.id, "test archive", { changedBy: "system" });
+  } finally {
+    engine.close();
+  }
+  try {
+    const backupPath = join(root, "repeat-backup.db");
+    assert.equal(runCli(["backup", backupPath, "--data-dir", dataDir]).status, 0);
+    const secondBackup = runCli(["backup", backupPath, "--data-dir", dataDir]);
+    assert.equal(secondBackup.status, 0, secondBackup.stderr);
+    assert.equal(readFileSync(backupPath).subarray(0, 16).toString("latin1"), "SQLite format 3\u0000");
+
+    const restoreTarget = join(root, "restore-target.db");
+    assert.equal(runCli(["backup", restoreTarget, "--data-dir", dataDir]).status, 0);
+    const wal = `${restoreTarget}-wal`;
+    writeFileSync(wal, "stale wal");
+    const restored = runCli(["restore-backup", backupPath, restoreTarget, "--data-dir", dataDir]);
+    assert.equal(restored.status, 0, restored.stderr);
+    assert.equal(existsSync(wal), false, "restore must remove stale WAL sidecars");
+    assert.equal(readFileSync(restoreTarget).subarray(0, 16).toString("latin1"), "SQLite format 3\u0000");
+
+    const exportPath = join(root, "export.json");
+    const exp = runCli(["export-memory", "--data-dir", dataDir, "--project", "p1", "--out", exportPath]);
+    assert.equal(exp.status, 0, exp.stderr);
+    const exported = JSON.parse(readFileSync(exportPath, "utf8"));
+    assert.equal(exported.records.length, 501);
+
+    const search = runCli(["memories", "--data-dir", dataDir, "--project", "p1", "--status", "all", "--query", "needle", "--json"]);
+    assert.equal(search.status, 0, search.stderr);
+    const found = JSON.parse(search.stdout);
+    assert.ok(found.some((r: any) => r.content === "archived needle record"), "archived records must appear with --status all --query");
   } finally {
     try {
       rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

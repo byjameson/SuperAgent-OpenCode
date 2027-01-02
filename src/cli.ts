@@ -15,12 +15,13 @@
  *   --json             machine-readable JSON output where supported
  *   --help             show help (also: `help`, `--version`)
  */
-import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { MemoryEngine, decryptBackup, encryptBackup, formatMetricsReport, isEncryptedBackup } from "./core/index.ts";
-import type { MemoryRecord, MemoryWriteInput, RepairOp } from "./core/index.ts";
+import { readNearestPackageVersion } from "./core/version.ts";
+import type { MemoryRecord, MemorySearchFilter, MemoryWriteInput, RepairOp } from "./core/index.ts";
 
-const VERSION = "0.1.0";
+const VERSION = readNearestPackageVersion(import.meta.url);
 
 interface Parsed {
   command: string;
@@ -158,6 +159,75 @@ function memoryListText(records: MemoryRecord[]): string {
     .join("\n");
 }
 
+function collectMemoryList(
+  engine: MemoryEngine,
+  filter: MemorySearchFilter,
+  limit: number,
+  includeArchived: boolean,
+): MemoryRecord[] {
+  const out: MemoryRecord[] = [];
+  let offset = 0;
+  while (out.length < limit) {
+    const pageSize = Math.min(500, limit - out.length);
+    const batch = engine.memory.list(filter, { limit: pageSize, offset, includeArchived });
+    out.push(...batch);
+    if (batch.length < pageSize) break;
+    offset += batch.length;
+  }
+  return out;
+}
+
+function restoreBackupCommand(p: Parsed): number {
+  const src = p.positional[0] ?? "";
+  const dest = p.positional[1] ?? "";
+  if (!src || !dest) throw new Error("restore-backup needs source and destination: restore-backup <src> <dest.db>");
+  const data = readFileSync(resolve(src));
+  let plain: Buffer = data;
+  let encrypted = false;
+  if (isEncryptedBackup(data)) {
+    const key = process.env.ADAPTIVE_MEMORY_BACKUP_KEY ?? "";
+    if (key.length < 8) throw new Error("encrypted backup needs ADAPTIVE_MEMORY_BACKUP_KEY (at least 8 characters)");
+    plain = decryptBackup(data, key);
+    encrypted = true;
+  }
+  if (plain.length < 16 || plain.subarray(0, 16).toString("latin1") !== "SQLite format 3\u0000") {
+    throw new Error("restored data is not a valid SQLite backup (wrong key or corrupted file)");
+  }
+  const target = resolve(dest);
+  mkdirSync(dirname(target), { recursive: true });
+  const tmp = `${target}.restore-${process.pid}`;
+  try {
+    writeFileSync(tmp, plain);
+    try {
+      renameSync(tmp, target);
+    } catch {
+      // Windows may refuse rename-over-existing; replace explicitly and retry.
+      try {
+        unlinkSync(target);
+      } catch {
+        // ignore if target does not exist
+      }
+      renameSync(tmp, target);
+    }
+    for (const sidecar of [`${target}-wal`, `${target}-shm`]) {
+      try {
+        unlinkSync(sidecar);
+      } catch {
+        // no stale sidecar
+      }
+    }
+  } catch (err) {
+    try {
+      unlinkSync(tmp);
+    } catch {
+      // ignore cleanup
+    }
+    throw err;
+  }
+  process.stdout.write(`restored ${encrypted ? "encrypted " : ""}backup to ${target} (${plain.length} bytes)\n`);
+  return 0;
+}
+
 async function main(): Promise<number> {
   const p = parseArgs(process.argv.slice(2));
   if (p.command === "--version" || p.command === "version" || p.flags.version) {
@@ -168,6 +238,7 @@ async function main(): Promise<number> {
     printHelp();
     return 0;
   }
+  if (p.command === "restore-backup") return restoreBackupCommand(p);
 
   const engine = openEngine(p, { autoMaintenance: p.command !== "prune" && p.command !== "vacuum" });
   try {
@@ -190,12 +261,17 @@ async function main(): Promise<number> {
       case "memories": {
         const statusFlag = flagStr(p, "status") ?? "active";
         const statuses = statusFlag === "all" ? undefined : (statusFlag.split(",") as Array<MemoryRecord["status"]>);
-        const filter = { projectId: flagStr(p, "project"), sessionId: flagStr(p, "session"), statuses };
+        const filter: MemorySearchFilter = {
+          projectId: flagStr(p, "project"),
+          sessionId: flagStr(p, "session"),
+          statuses,
+          includeArchived: statusFlag === "all",
+        };
         const limit = flagNum(p, "limit", 100);
         const query = flagStr(p, "query");
         const records = query
           ? engine.memory.search(query, filter, { limit }).map((h) => h.record)
-          : engine.memory.list(filter, { limit, includeArchived: statusFlag === "all" });
+          : collectMemoryList(engine, filter, limit, statusFlag === "all");
         out(p, records, () => memoryListText(records));
         return 0;
       }
@@ -357,30 +433,9 @@ async function main(): Promise<number> {
         }
         return 0;
       }
-      case "restore-backup": {
-        const src = p.positional[0] ?? "";
-        const dest = p.positional[1] ?? "";
-        if (!src || !dest) throw new Error("restore-backup needs source and destination: restore-backup <src> <dest.db>");
-        const data = readFileSync(resolve(src));
-        let plain: Buffer = data;
-        let encrypted = false;
-        if (isEncryptedBackup(data)) {
-          const key = process.env.ADAPTIVE_MEMORY_BACKUP_KEY ?? "";
-          if (key.length < 8) throw new Error("encrypted backup needs ADAPTIVE_MEMORY_BACKUP_KEY (at least 8 characters)");
-          plain = decryptBackup(data, key);
-          encrypted = true;
-        }
-        if (plain.length < 16 || plain.subarray(0, 16).toString("latin1") !== "SQLite format 3\u0000") {
-          throw new Error("restored data is not a valid SQLite backup (wrong key or corrupted file)");
-        }
-        const target = resolve(dest);
-        writeFileSync(target, plain);
-        process.stdout.write(`restored ${encrypted ? "encrypted " : ""}backup to ${target} (${plain.length} bytes)\n`);
-        return 0;
-      }
       case "export-memory": {
         const project = requireProject(p);
-        const records = engine.memory.list({ projectId: project, statuses: ["active"] }, { limit: 100_000 });
+        const records = collectMemoryList(engine, { projectId: project, statuses: ["active"] }, 100_000, false);
         const payload = { format: "adaptive-memory-export", version: 1, exportedAt: new Date().toISOString(), projectId: project, records };
         const outFile = flagStr(p, "out");
         if (outFile) {

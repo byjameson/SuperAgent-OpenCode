@@ -55,6 +55,37 @@ export class MemoryToolService {
     this.engine = engine;
   }
 
+  private responseCapChars(): number {
+    const configured = Number(this.engine.cfg.tools?.maxResponseChars);
+    return Number.isFinite(configured) && configured > 0 ? configured : 8_000;
+  }
+
+  private historyRetrieveCapChars(): number {
+    const configured = Number(this.engine.cfg.tools?.historyRetrieveMaxChars);
+    const requested = Number.isFinite(configured) && configured > 0 ? configured : 6_000;
+    // Leave room for JSON metadata so historyRetrieveMaxChars > maxResponseChars cannot
+    // produce a serialized response cut mid-JSON by finish().
+    return Math.max(128, Math.min(requested, this.responseCapChars() - 1_200));
+  }
+
+  private sliceSourceText(
+    text: string,
+    opts: { lineStart?: number; lineEnd?: number; maxChars: number },
+  ): { text: string; totalLines: number; truncated: boolean } {
+    const lines = text.split(/\r?\n/);
+    const rawStart = Number(opts.lineStart);
+    const rawEnd = Number(opts.lineEnd);
+    const start = Number.isFinite(rawStart) && rawStart > 0 ? Math.max(1, Math.floor(rawStart)) : 1;
+    const end = Number.isFinite(rawEnd) ? Math.min(lines.length, Math.floor(rawEnd)) : lines.length;
+    let sliced = end < start || start > lines.length ? "" : lines.slice(start - 1, end).join("\n");
+    let truncated = false;
+    if (sliced.length > opts.maxChars) {
+      truncated = true;
+      sliced = `${sliced.slice(0, opts.maxChars)}\n...[truncated ${sliced.length - opts.maxChars} chars; total ${lines.length} lines; request narrower line_start/line_end slice]`;
+    }
+    return { text: sliced, totalLines: lines.length, truncated };
+  }
+
   private finish(payload: unknown, isError = false, maxChars?: number): ToolResult {
     const configured = Number(this.engine.cfg.tools?.maxResponseChars);
     const cap = maxChars && Number.isFinite(maxChars) && maxChars > 0
@@ -85,7 +116,10 @@ export class MemoryToolService {
         if (!rec || typeof rec !== "object") return rec;
         const r = rec as Record<string, unknown>;
         const out: Record<string, unknown> = r.scope === undefined ? { ...r, scope: "project" } : { ...r };
-        if ((out.originSeq === undefined || out.originSeq === null) && latestSeq !== null) out.originSeq = latestSeq;
+        // originSeq is internal provenance for checkpoint rollback; never trust a tool-provided value.
+        delete out.originSeq;
+        delete out.origin_seq;
+        if (latestSeq !== null) out.originSeq = latestSeq;
         return out;
       };
       if (op && typeof op === "object") {
@@ -175,20 +209,20 @@ export class MemoryToolService {
   ): ToolResult {
     this.engine.metrics.recordEvent("memory_tool_call", { sessionId: ctx.sessionId ?? null, projectId: ctx.projectId, data: { tool: "history", action: input?.action ?? "search" } });
     const action = input?.action ?? "search";
+    const retrieveMax = this.historyRetrieveCapChars();
     if (action === "source" || input?.memory_id) {
       const memoryId = String(input?.memory_id ?? input?.ref ?? "");
       const rec = this.engine.memory.get(memoryId);
       const visible = rec && isMemoryVisible(rec, { projectId: ctx.projectId, sessionId: ctx.sessionId ?? null, branchId: ctx.branchId ?? (ctx.sessionId ? ctx.sessionId : undefined) });
       const src = visible ? this.engine.getMemorySource(memoryId) : undefined;
       if (!src) return this.finish({ ok: false, error: "memory not found" }, true);
-      return this.finish({ ok: true, ref: src.ref, kind: src.kind, label: src.label, text: truncate(src.text, 6_000), truncated: src.text.length > 6_000 });
+      const sliced = this.sliceSourceText(src.text, { lineStart: input?.line_start, lineEnd: input?.line_end, maxChars: retrieveMax });
+      return this.finish({ ok: true, ref: src.ref, kind: src.kind, label: src.label, totalLines: sliced.totalLines, text: sliced.text, truncated: sliced.truncated });
     }
     if (action === "retrieve" || input?.ref) {
       const ref = String(input?.ref ?? input?.id ?? "");
       if (!ref) return this.finish({ ok: false, error: "ref, id or memory_id is required" }, true);
       const rawId = ref.replace(/^(tool|output|message):/, "");
-      const configuredRetrieve = Number(this.engine.cfg.tools?.historyRetrieveMaxChars);
-      const retrieveMax = Number.isFinite(configuredRetrieve) && configuredRetrieve > 0 ? configuredRetrieve : 6_000;
       const slice = !ref.startsWith("message:")
         ? this.engine.archive.getToolOutputSlice(rawId, { lineStart: input?.line_start, lineEnd: input?.line_end, maxChars: retrieveMax })
         : undefined;
@@ -207,7 +241,8 @@ export class MemoryToolService {
       }
       const src = this.engine.archive.getSource(ref, ctx.projectId);
       if (!src) return this.finish({ ok: false, error: `source not found: ${ref}` }, true);
-      return this.finish({ ok: true, kind: src.kind, label: src.label, text: truncate(src.text, 6_000), truncated: src.text.length > 6_000 });
+      const sliced = this.sliceSourceText(src.text, { lineStart: input?.line_start, lineEnd: input?.line_end, maxChars: retrieveMax });
+      return this.finish({ ok: true, ref: src.kind === "tool_output" ? `tool:${src.id}` : `message:${src.id}`, kind: src.kind, label: src.label, totalLines: sliced.totalLines, text: sliced.text, truncated: sliced.truncated });
     }
     // search
     const query = String(input?.query ?? "");
@@ -320,8 +355,8 @@ export function normalizeMemoryOps(ops: unknown[]): Array<Record<string, unknown
     if (op.record && typeof op.record === "object") {
       op.record = normalizeRecord(op.record as Record<string, unknown>);
     }
-    if (op.new_record && typeof op.new_record === "object") {
-      op.newRecord = normalizeRecord(op.new_record as Record<string, unknown>);
+    if (op.newRecord && typeof op.newRecord === "object") {
+      op.newRecord = normalizeRecord(op.newRecord as Record<string, unknown>);
     }
     if (op.patch && typeof op.patch === "object") {
       op.patch = normalizePatch(op.patch as Record<string, unknown>);

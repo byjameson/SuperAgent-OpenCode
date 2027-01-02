@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { MIGRATIONS, SCHEMA_VERSION } from "./schema.js";
@@ -24,8 +24,12 @@ export class Db {
     constructor(filename) {
         this.filename = filename;
         if (filename !== ":memory:") {
-            mkdirSync(dirname(filename), { recursive: true });
-            hardenPermissions(dirname(filename), 0o700);
+            const dir = dirname(filename);
+            const dirExisted = dir === "." || existsSync(dir);
+            mkdirSync(dir, { recursive: true });
+            // Never chmod a pre-existing parent/shared directory (e.g. ".", /tmp, or a user folder).
+            if (!dirExisted)
+                hardenPermissions(dir, 0o700);
         }
         this.raw = new DatabaseSync(filename);
         if (filename !== ":memory:")

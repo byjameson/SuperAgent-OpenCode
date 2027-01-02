@@ -24,6 +24,9 @@ export declare function compactRecord(r: MemoryRecord, contentLimit?: number): R
 export declare class MemoryToolService {
     private readonly engine;
     constructor(engine: MemoryEngine);
+    private responseCapChars;
+    private historyRetrieveCapChars;
+    private sliceSourceText;
     private finish;
     memory(input: {
         ops?: unknown[];

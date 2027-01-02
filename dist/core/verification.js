@@ -271,7 +271,9 @@ export class VerificationEngine {
                             sourceRef: r.sourceRef ?? defaultSourceRef,
                             pinned: typeof r.pinned === "boolean" ? r.pinned : rec.pinned,
                             verification: "verified",
-                            fileRefs: rec.fileRefs,
+                            taskId: r.taskId ?? rec.taskId,
+                            relatedIds: Array.isArray(r.relatedIds) ? r.relatedIds : undefined,
+                            fileRefs: Array.isArray(r.fileRefs) ? r.fileRefs : rec.fileRefs,
                         }, { changedBy, reason: `repair: supersede ${rec.id} [evidence: ${evidence.join(",")}]` });
                         newId = ins.record.id;
                     }

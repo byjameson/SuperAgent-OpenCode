@@ -8,8 +8,8 @@ const PATTERNS: Array<[RegExp, string]> = [
   [/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, "[REDACTED]"],
   [/\bAKIA[0-9A-Z]{16}\b/g, "[REDACTED]"],
   [/\bBearer\s+[A-Za-z0-9._~+/-]{16,}=*/gi, "Bearer [REDACTED]"],
-  [/(-----BEGIN [A-Z ]*PRIVATE KEY-----)[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----)/g, "$1[REDACTED]$2"],
-  [/((?:api[_-]?key|access[_-]?token|secret|password)\s*[:=]\s*["']?)([^\s"',;]{12,})/gi, "$1[REDACTED]"],
+  [/(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*?(-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)/g, "$1[REDACTED]$2"],
+  [/((?:api[_-]?key|access[_-]?token|secret|password)["']?\s*[:=]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"',;]{4,})/gi, "$1[REDACTED]"],
 ];
 
 export function redactSecrets(text: string, extraPatterns: string[] = []): string {

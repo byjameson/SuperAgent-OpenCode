@@ -236,7 +236,9 @@ export function optimizeSystemPrompt(system, taskText, config) {
     }
     const finalSystem = [];
     for (const { part, partIndex } of kept) {
-        if (stripRegexes.length === 0 || !part.text) {
+        const partKeys = getInstructionSources(part).map((s) => s.key);
+        const stripProtected = partKeys.length > 0 && partKeys.some((k) => isProtected(k, config));
+        if (stripRegexes.length === 0 || !part.text || stripProtected) {
             finalSystem.push(part);
             continue;
         }

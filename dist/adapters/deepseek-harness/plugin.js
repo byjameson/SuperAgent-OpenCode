@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { name as ADAPTER_NAME } from "./index.js";
+import { readNearestPackageVersion } from "../../core/version.js";
 export const DSH_PACKAGE_NAME = "superagent-dsh";
 function writeNoBom(path, content) {
     writeFileSync(path, content, { encoding: "utf8" });
@@ -29,7 +30,7 @@ export function writeDshPluginPackage(targetDir, options = {}) {
     const dataDir = resolve(options.dataDir ?? process.env.ADAPTIVE_MEMORY_DIR ?? join(dir, "data"));
     const pkg = {
         name: DSH_PACKAGE_NAME,
-        version: "0.1.0",
+        version: readNearestPackageVersion(import.meta.url),
         private: true,
         type: "module",
         main: "./index.mjs",

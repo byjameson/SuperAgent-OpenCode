@@ -96,7 +96,8 @@ export function decidePrefixRebuild(input: {
   const cachedRate = input.pricing.cachedInputPerMillion ?? inRate;
   // Rebuilding makes currently cached tokens sent at full input price once.
   const extraCost = (cached * (inRate - cachedRate)) / 1_000_000;
-  const saved = (savedTokens * requests * inRate) / 1_000_000;
+  // Tokens removed from a kept cached prefix would otherwise be billed at the cached rate.
+  const saved = (savedTokens * requests * cachedRate) / 1_000_000;
   const rebuild = saved > extraCost;
   return {
     rebuild,

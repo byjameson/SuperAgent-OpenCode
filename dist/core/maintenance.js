@@ -53,11 +53,12 @@ export class MaintenanceService {
             toolOutputs = Math.max(0, total - maxTools);
         }
         let metricEvents = 0;
+        // memory_repair events are the persisted repair-attempt budget; never prune them as metrics.
         if (maxAge > 0) {
-            metricEvents += this.db.get("SELECT COUNT(*) c FROM metric_events WHERE ts < ?", now - maxAge)?.c ?? 0;
+            metricEvents += this.db.get("SELECT COUNT(*) c FROM metric_events WHERE ts < ? AND kind <> 'memory_repair'", now - maxAge)?.c ?? 0;
         }
         if (maxMetrics > 0) {
-            const remaining = (this.db.get("SELECT COUNT(*) c FROM metric_events")?.c ?? 0) - (maxAge > 0 ? metricEvents : 0);
+            const remaining = (this.db.get("SELECT COUNT(*) c FROM metric_events WHERE kind <> 'memory_repair'")?.c ?? 0) - (maxAge > 0 ? metricEvents : 0);
             metricEvents += Math.max(0, remaining - maxMetrics);
         }
         return { archivedMessages, toolOutputs, metricEvents };
@@ -102,12 +103,12 @@ export class MaintenanceService {
             }
             if (counts.metricEvents > 0) {
                 if (maxAge > 0) {
-                    this.db.run("DELETE FROM metric_events WHERE ts < ?", now - maxAge);
+                    this.db.run("DELETE FROM metric_events WHERE ts < ? AND kind <> 'memory_repair'", now - maxAge);
                 }
                 if (maxMetrics > 0) {
-                    const threshold = this.db.get("SELECT id FROM metric_events ORDER BY id DESC LIMIT 1 OFFSET ?", maxMetrics - 1);
+                    const threshold = this.db.get("SELECT id FROM metric_events WHERE kind <> 'memory_repair' ORDER BY id DESC LIMIT 1 OFFSET ?", maxMetrics - 1);
                     if (threshold)
-                        this.db.run("DELETE FROM metric_events WHERE id < ?", threshold.id);
+                        this.db.run("DELETE FROM metric_events WHERE id < ? AND kind <> 'memory_repair'", threshold.id);
                 }
             }
         });

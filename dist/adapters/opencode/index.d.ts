@@ -1,7 +1,7 @@
 import { MemoryEngine } from "../../core/engine.ts";
 import type { EngineConfig } from "../../core/index.ts";
 export declare const ADAPTER_ID = "superagent";
-export declare const ADAPTER_VERSION = "0.2.0";
+export declare const ADAPTER_VERSION: string;
 export declare function resolveProjectInfo(ctx: any): {
     projectId: string;
     projectDir: string;

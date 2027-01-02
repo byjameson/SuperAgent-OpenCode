@@ -30,14 +30,19 @@ export function stableStringify(value: unknown): string {
   const walk = (v: unknown): string => {
     if (v === null || v === undefined) return "null";
     const t = typeof v;
-    if (t === "string" || t === "number" || t === "boolean" || t === "bigint") return JSON.stringify(v) ?? String(v);
+    if (t === "string" || t === "number" || t === "boolean") return JSON.stringify(v) ?? String(v);
+    if (t === "bigint") return JSON.stringify(String(v));
     if (t !== "object") return JSON.stringify(String(v)) ?? "\"\"";
     const obj = v as object;
     if (seen.has(obj)) return "\"[circular]\"";
     seen.add(obj);
-    if (Array.isArray(v)) return `[${v.map((x) => walk(x)).join(",")}]`;
-    const rec = v as Record<string, unknown>;
-    return `{${Object.keys(rec).sort().map((k) => `${JSON.stringify(k)}:${walk(rec[k])}`).join(",")}}`;
+    try {
+      if (Array.isArray(v)) return `[${v.map((x) => walk(x)).join(",")}]`;
+      const rec = v as Record<string, unknown>;
+      return `{${Object.keys(rec).sort().map((k) => `${JSON.stringify(k)}:${walk(rec[k])}`).join(",")}}`;
+    } finally {
+      seen.delete(obj);
+    }
   };
   return walk(value);
 }

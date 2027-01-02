@@ -17,10 +17,11 @@ import { sha256 } from "../../core/ids.ts";
 import { MemoryToolService, MEMORY_TOOL_SCHEMAS, type ToolCallContext, type ToolResult } from "../../core/tools-service.ts";
 import { LoopGuardStore } from "../../core/loop-guard.ts";
 import { isProtectedToolName } from "../../core/context.ts";
+import { readNearestPackageVersion } from "../../core/version.ts";
 import type { EngineConfig } from "../../core/index.ts";
 
 export const CODEX_ADAPTER_ID = "superagent-codex";
-export const CODEX_ADAPTER_VERSION = "0.1.0";
+export const CODEX_ADAPTER_VERSION = readNearestPackageVersion(import.meta.url);
 const SUPPORTED_MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 export function negotiateMcpProtocolVersion(requested: unknown): string {
   return typeof requested === "string" && SUPPORTED_MCP_PROTOCOL_VERSIONS.includes(requested)

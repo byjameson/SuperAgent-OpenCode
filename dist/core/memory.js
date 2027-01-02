@@ -425,7 +425,7 @@ export class MemoryStore {
         const limit = Math.max(1, Math.min(500, opts?.limit ?? 100));
         const offset = Math.max(0, opts?.offset ?? 0);
         return this.db
-            .all(`SELECT m.* FROM memories m ${f.sql} ORDER BY m.pinned DESC, m.importance DESC, m.updated_at DESC LIMIT ? OFFSET ?`, ...f.params, limit, offset)
+            .all(`SELECT m.* FROM memories m ${f.sql} ORDER BY m.pinned DESC, m.importance DESC, m.updated_at DESC, m.id ASC LIMIT ? OFFSET ?`, ...f.params, limit, offset)
             .map(rowToRecord);
     }
     countActive(filter) {

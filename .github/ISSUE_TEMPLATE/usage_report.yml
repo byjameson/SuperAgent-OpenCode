@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: Package and version
-      placeholder: "superagent-opencode 0.2.15 / superagent-dsh 0.1.15 / superagent-codex 0.1.10 / superagent-claude 0.1.15 / OS + harness version"
+      placeholder: "superagent-opencode 0.2.16 / superagent-dsh 0.1.16 / superagent-codex 0.1.11 / superagent-claude 0.1.16 / OS + harness version"
     validations:
       required: false
   - type: textarea

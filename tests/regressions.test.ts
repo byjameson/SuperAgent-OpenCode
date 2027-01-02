@@ -1,10 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MemoryEngine } from "../src/core/engine.ts";
 import { resolveConfig } from "../src/core/config.ts";
+import { MemoryToolService } from "../src/core/tools-service.ts";
+import { optimizeSystemPrompt } from "../src/core/prompt-optimizer.ts";
+import { redactSecrets } from "../src/core/redaction.ts";
+import { stableStringify } from "../src/core/loop-guard.ts";
+import { ADAPTER_VERSION } from "../src/adapters/opencode/index.ts";
+import { CLAUDE_ADAPTER_VERSION } from "../src/adapters/claude/index.ts";
+import { CODEX_ADAPTER_VERSION } from "../src/adapters/codex/index.ts";
 
 function makeEngine(overrides: Record<string, unknown> = {}): MemoryEngine {
   return new MemoryEngine({
@@ -234,5 +241,158 @@ test("direct engine.repair obeys trust sanitization and evidence tool refs", () 
   assert.equal(newRec.sourceRef, "tool:out_evid_1");
   assert.equal(newRec.trust, "model");
   assert.equal(newRec.pinned, false);
+  engine.close();
+});
+
+test("memory tool normalizes repair new_record fields and copies them to the replacement", () => {
+  const engine = makeEngine();
+  engine.journalMessage({ messageId: "u1", sessionId: "s1", projectId: "p1", content: "Replacement evidence." });
+  const rec = engine.writeMemory(
+    { projectId: "p1", sessionId: "s1", category: "Known Facts", content: "Old fact" },
+    { actor: "model" },
+  ).record;
+  const tools = new MemoryToolService(engine);
+  const payload = JSON.parse(
+    tools.memory(
+      {
+        ops: [
+          {
+            op: "repair",
+            id: rec.id,
+            action: "supersede",
+            reason: "replace from evidence",
+            evidence_message_ids: ["u1"],
+            new_record: {
+              category: "Known Facts",
+              content: "Normalized replacement",
+              source_message_id: "u1",
+              file_refs: ["docs/plan.md"],
+              task_id: "task-9",
+              related_ids: [rec.id],
+            },
+          },
+        ],
+      },
+      { projectId: "p1", sessionId: "s1" },
+    ).content,
+  );
+  assert.equal(payload.ok, true);
+  const oldRec = engine.memory.get(rec.id)!;
+  const replacement = engine.memory.get(oldRec.supersededBy!)!;
+  assert.equal(replacement.content, "Normalized replacement");
+  assert.equal(replacement.sourceMessageId, "u1");
+  assert.equal(replacement.taskId, "task-9");
+  assert.deepEqual(replacement.relatedIds, [rec.id]);
+  assert.ok(replacement.fileRefs.some((f) => f.endsWith("docs/plan.md") || f.endsWith("docs\\plan.md")));
+  engine.close();
+});
+
+test("tool-provided origin_seq cannot defeat checkpoint rollback archiving", () => {
+  const engine = makeEngine();
+  engine.journalMessage({ messageId: "u1", sessionId: "s1", projectId: "p1", content: "Start task" });
+  const cp = engine.checkpoints.create({ sessionId: "s1", projectId: "p1", seq: 1, messageId: "u1", label: "before" });
+  const tools = new MemoryToolService(engine);
+  const payload = JSON.parse(
+    tools.memory(
+      {
+        ops: [
+          {
+            op: "insert",
+            record: { category: "Known Facts", content: "Created after checkpoint", origin_seq: 0, importance: 0.7 },
+          },
+        ],
+      },
+      { projectId: "p1", sessionId: "s1", branchId: "s1" },
+    ).content,
+  );
+  assert.equal(payload.ok, true);
+  const id = payload.results[0].id as string;
+  engine.checkpoints.rollback(cp.id);
+  assert.equal(engine.memory.get(id)!.status, "archived");
+  engine.close();
+});
+
+test("history retrieve slices message refs and keeps JSON valid when historyRetrieveMaxChars exceeds maxResponseChars", () => {
+  const engine = makeEngine({ tools: { maxResponseChars: 8_000, historyRetrieveMaxChars: 12_000 } });
+  const longText = Array.from({ length: 120 }, (_, i) => `message line ${String(i + 1).padStart(3, "0")}: ${"m".repeat(80)}`).join("\n");
+  engine.archive.archiveMessage({ messageId: "msg_long", sessionId: "s1", projectId: "p1", role: "assistant", text: longText });
+  const tools = new MemoryToolService(engine);
+  const ctx = { projectId: "p1", sessionId: "s1", branchId: "s1" };
+  const sliced = JSON.parse(tools.history({ action: "retrieve", ref: "message:msg_long", line_start: 100, line_end: 100 }, ctx).content);
+  assert.equal(sliced.ok, true);
+  assert.match(sliced.text, /message line 100/);
+  assert.doesNotMatch(sliced.text, /message line 99/);
+  assert.equal(sliced.truncated, false);
+
+  const big = "Z".repeat(9_000);
+  const out = engine.archive.archiveToolOutput({ sessionId: "s1", projectId: "p1", tool: "read", callId: "call_json_cap", content: big });
+  const result = tools.history({ action: "retrieve", ref: `tool:${out.id}` }, ctx);
+  const parsed = JSON.parse(result.content);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.truncated, true);
+  assert.equal(typeof parsed.text, "string");
+  engine.close();
+});
+
+test("prompt optimizer stripPatterns does not strip protected or allowlisted sources", () => {
+  const cfg = resolveConfig({
+    overrides: {
+      promptOptimizer: {
+        mode: "custom",
+        blockedSources: [],
+        allowedSources: ["project/instructions"],
+        protectedPrefixes: ["core/"],
+        stripPatterns: ["SECRET_LINE[^\\n]*"],
+      },
+    },
+  });
+  const part = (key: string, text: string) => ({ text, metadata: { instructions: [{ key, text }] } });
+  const res = optimizeSystemPrompt(
+    [
+      part("core/base", "keep core\nSECRET_LINE core"),
+      part("project/instructions", "keep project\nSECRET_LINE project"),
+      part("agent/other", "keep agent\nSECRET_LINE agent"),
+    ],
+    "task",
+    cfg,
+  );
+  assert.match(res.system[0].text, /SECRET_LINE core/);
+  assert.match(res.system[1].text, /SECRET_LINE project/);
+  assert.equal(res.system[2].text, "keep agent");
+});
+
+test("redaction handles PGP private keys and quoted secrets with spaces", () => {
+  const pgp = "-----BEGIN PGP PRIVATE KEY BLOCK-----\nSECRETBODY\n-----END PGP PRIVATE KEY BLOCK-----";
+  const redacted = redactSecrets(`${pgp}\npassword = "my secret pass phrase"\n{"api_key": "json secret value"}`);
+  assert.ok(!redacted.includes("SECRETBODY"));
+  assert.ok(!redacted.includes("my secret pass phrase"));
+  assert.ok(!redacted.includes("json secret value"));
+  assert.match(redacted, /\[REDACTED\]/);
+});
+
+test("loop guard stableStringify handles shared references and BigInt without throwing", () => {
+  const shared = { a: 1 };
+  assert.equal(stableStringify({ p: shared, q: shared }), '{"p":{"a":1},"q":{"a":1}}');
+  assert.equal(stableStringify(1n), '"1"');
+});
+
+test("adapter version constants follow package.json instead of hard-coded values", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+  assert.equal(ADAPTER_VERSION, pkg.version);
+  assert.equal(CLAUDE_ADAPTER_VERSION, pkg.version);
+  assert.equal(CODEX_ADAPTER_VERSION, pkg.version);
+});
+
+test("metric pruning keeps memory_repair events so the repair budget cannot reset", () => {
+  const engine = makeEngine({ verification: { maxRepairAttempts: 1, checkStaleFiles: false, autoMarkStaleFiles: false } });
+  engine.journalMessage({ messageId: "u1", sessionId: "s1", projectId: "p1", content: "Fact A" });
+  const rec = engine.writeMemory({ projectId: "p1", sessionId: "s1", category: "Known Facts", content: "Fact A", sourceMessageId: "u1" }, { actor: "model" }).record;
+  const first = engine.repair("p1", [{ id: rec.id, action: "update", patch: { content: "Fact B" }, evidenceMessageIds: ["u1"], reason: "first" }]);
+  assert.equal(first[0].ok, true);
+  engine.metrics.recordEvent("other_metric", { projectId: "p1", data: { note: "newer event" } });
+  engine.maintenance.prune({ maxMetricEvents: 1 });
+  const second = engine.repair("p1", [{ id: rec.id, action: "update", patch: { content: "Fact C" }, evidenceMessageIds: ["u1"], reason: "second" }]);
+  assert.equal(second[0].ok, false);
+  assert.match(second[0].error ?? "", /budget exhausted/);
   engine.close();
 });

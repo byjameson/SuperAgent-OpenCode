@@ -31,6 +31,7 @@ import { MemoryToolService, MEMORY_TOOL_SCHEMAS, type ToolCallContext, type Tool
 import type { EngineConfig } from "../../core/index.ts";
 import { findRepeatedSignature, formatLoopGuardWarning, stableLoopSignature, stableTextSignature } from "../../core/loop-guard.ts";
 import { isProtectedToolName } from "../../core/context.ts";
+import { readNearestPackageVersion } from "../../core/version.ts";
 import { writeStatusSnapshot, type StatusCompileSnapshot } from "./status.ts";
 import {
   CumulativeUsageTracker,
@@ -52,7 +53,7 @@ import {
 } from "./messages.ts";
 
 export const ADAPTER_ID = "superagent";
-export const ADAPTER_VERSION = "0.2.0";
+export const ADAPTER_VERSION = readNearestPackageVersion(import.meta.url);
 
 const MEMORY_TOOL_NAMES = new Set<string>(["memory", "memory_search", "history"]);
 const BOOTSTRAP_TASK_CATEGORIES = ["Goals", "Subgoals", "TODO", "In Progress", "Next Steps", "Pending Requests", "Blockers", "Dependencies"];
@@ -328,7 +329,12 @@ export const plugin = {
     /** Archives raw messages and tool outputs (lossless ground truth) and returns message analysis. */
     const archiveMessages = (sessionId: string, messages: OcMessage[]): AnalyzedMessage[] => {
       const analyzed = analyzeMessages(messages, { sessionId });
-      if (!cfg.retention.archiveMessages) return analyzed;
+      if (!cfg.retention.archiveMessages) {
+        // No archive rows are written when archiving is disabled; clear synthetic ids so
+        // compression cannot emit notes pointing at missing archive entries.
+        for (const a of analyzed) if (a.kind === "tool" && a.archiveId) a.archiveId = undefined;
+        return analyzed;
+      }
       for (const a of analyzed) {
         try {
           const msg = a.original;
@@ -402,6 +408,7 @@ export const plugin = {
             });
           }
         } catch (err) {
+          if (a.kind === "tool") a.archiveId = undefined;
           logError("archive", err);
         }
       }
@@ -508,7 +515,7 @@ export const plugin = {
     const childCheckCache = new Map<string, boolean>();
     const skippedChildren = new Set<string>();
 
-    const readParentId = async (sessionId: string): Promise<string> => {
+    const readSessionInfo = async (sessionId: string): Promise<{ parent: string; forked: boolean }> => {
       try {
         const client = ctx?.client;
         if (client && typeof client.session?.get === "function") {
@@ -516,12 +523,14 @@ export const plugin = {
           if (res && typeof res.then === "function") res = await res;
           const info = (res?.data ?? res) as Record<string, any>;
           const parent = typeof info?.parentID === "string" ? info.parentID : typeof info?.parentId === "string" ? info.parentId : "";
-          if (parent && parent !== sessionId) return parent;
+          const fork = info?.fork ?? info?.forked;
+          const forked = !!(fork && (typeof fork !== "object" || fork.sessionID || fork.sessionId || fork.parentID || fork.sourceSessionID || Object.keys(fork).length > 0));
+          return { parent: parent && parent !== sessionId ? parent : "", forked };
         }
       } catch {
         // best effort; a missing client or lookup failure just leaves the session unflagged
       }
-      return "";
+      return { parent: "", forked: false };
     };
 
     const isChildSession = async (sessionId: string): Promise<boolean> => {
@@ -530,8 +539,15 @@ export const plugin = {
       if (childSessionIds.has(sessionId)) return true;
       const cached = childCheckCache.get(sessionId);
       if (cached !== undefined) return cached;
-      const parent = await readParentId(sessionId);
-      const child = !!parent;
+      const info = await readSessionInfo(sessionId);
+      if (info.forked) {
+        // Forked sessions carry parentID too, but are user continuations, not subagent children.
+        forkedSessionIds.add(sessionId);
+        childSessionIds.delete(sessionId);
+        childCheckCache.set(sessionId, false);
+        return false;
+      }
+      const child = !!info.parent;
       childCheckCache.set(sessionId, child);
       if (child) childSessionIds.add(sessionId);
       return child;
@@ -972,8 +988,21 @@ export const plugin = {
 
     await safeHook(ctx.session, "fork", (ev: any) => {
       try {
+        const forkSessionId =
+          typeof ev?.sessionID === "string"
+            ? ev.sessionID
+            : typeof ev?.session?.id === "string"
+              ? ev.session.id
+              : typeof ev?.id === "string"
+                ? ev.id
+                : "";
+        if (forkSessionId) {
+          forkedSessionIds.add(forkSessionId);
+          childSessionIds.delete(forkSessionId);
+          childCheckCache.set(forkSessionId, false);
+        }
         engine.metrics.recordEvent("adapter_fork_hook", {
-          sessionId: typeof ev?.sessionID === "string" ? ev.sessionID : null,
+          sessionId: forkSessionId || null,
           projectId,
         });
       } catch (err) {

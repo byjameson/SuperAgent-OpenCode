@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { name as ADAPTER_NAME } from "./index.ts";
+import { readNearestPackageVersion } from "../../core/version.ts";
 
 export interface DshPluginOptions {
   dataDir?: string;
@@ -45,7 +46,7 @@ export function writeDshPluginPackage(targetDir: string, options: DshPluginOptio
   const dataDir = resolve(options.dataDir ?? process.env.ADAPTIVE_MEMORY_DIR ?? join(dir, "data"));
   const pkg = {
     name: DSH_PACKAGE_NAME,
-    version: "0.1.0",
+    version: readNearestPackageVersion(import.meta.url),
     private: true,
     type: "module",
     main: "./index.mjs",

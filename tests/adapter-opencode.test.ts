@@ -1234,3 +1234,90 @@ test("openCode context hook adds a loop-guard warning for repeated assistant mes
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
+
+test("OpenCode archiveMessages=false never compresses tool output with an archive id that was not stored", async () => {
+  const root = mkdtempSync(join(tmpdir(), "am-oc-noarchive-"));
+  const projectDir = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(projectDir, { recursive: true });
+  const host = makeFakeHost(projectDir, dataDir);
+  host.ctx.options.config.retention = { archiveMessages: false };
+  host.ctx.options.config.context = {
+    keepRecentMessages: 1,
+    keepAllUserMessages: true,
+    compressOldToolOutputs: true,
+    toolOutputRecentWindow: 1,
+    compressedToolPreviewChars: 80,
+    dropOldAssistantAfterMessages: 1,
+  };
+  let cleanup: (() => Promise<void> | void) | undefined;
+  try {
+    cleanup = await plugin.setup(host.ctx);
+    await host.callSession("prompt", { sessionID: "s_noarch", messageID: "u1", prompt: { text: "first", files: [] }, delivery: "steer" });
+    const big = bigFileText();
+    const ev: any = {
+      sessionID: "s_noarch",
+      model: { id: "mock-1", providerID: "mock" },
+      system: [],
+      agent: "build",
+      tools: {},
+      options: {},
+      messages: [
+        { id: "a_read", role: "assistant", content: [{ type: "tool-call", id: "call_noarch", name: "read", input: { path: "big.txt" } }] },
+        { role: "tool", content: [{ type: "tool-result", id: "call_noarch", name: "read", providerExecuted: false, result: { type: "text", value: big } }] },
+        { id: "u1", role: "user", content: [{ type: "text", text: "first" }] },
+        { id: "a2", role: "assistant", content: [{ type: "text", text: "done" }] },
+        { id: "u2", role: "user", content: [{ type: "text", text: "next" }] },
+      ],
+    };
+    await host.callSession("context", ev);
+    const toolPart = (ev.messages[1].content as any[]).find((p) => p.type === "tool-result");
+    assert.equal(toolPart.result.value, big, "with archiving disabled the real output must stay inline, not become a dangling archive note");
+    assert.doesNotMatch(JSON.stringify(ev.messages), /archived as out_/);
+  } finally {
+    if (cleanup) await cleanup();
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("OpenCode recognizes forked sessions from session info even after restart", async () => {
+  const root = mkdtempSync(join(tmpdir(), "am-oc-forkinfo-"));
+  const projectDir = join(root, "proj");
+  const dataDir = join(root, "data");
+  mkdirSync(projectDir, { recursive: true });
+  const host = makeFakeHost(projectDir, dataDir);
+  (host.ctx as any).client = {
+    session: {
+      get: async ({ path }: any) => ({
+        data: path.id === "s_fork" ? { id: "s_fork", parentID: "s_parent", fork: { sessionID: "s_parent" } } : { id: path.id },
+      }),
+    },
+  };
+  let cleanup: (() => Promise<void> | void) | undefined;
+  try {
+    cleanup = await plugin.setup(host.ctx);
+    await host.callSession("prompt", { sessionID: "s_fork", messageID: "u_fork", prompt: { text: "Forked continuation", files: [] }, delivery: "steer" });
+    await cleanup();
+    cleanup = undefined;
+    const engine = new MemoryEngine({ dataDir, overrides: { queue: { recoverOnOpen: false } } });
+    try {
+      assert.equal(engine.journal.getMessage("u_fork")?.content, "Forked continuation");
+    } finally {
+      engine.close();
+    }
+  } finally {
+    if (cleanup) await cleanup();
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+test("CumulativeUsageTracker detects reset when cache/cost buckets decrease", () => {
+  const tracker = new CumulativeUsageTracker();
+  tracker.update("s_reset", { tokens: { input: 100, output: 10, reasoning: 0, cache: { read: 5000, write: 0 } }, cost: 0.5 });
+  const delta = tracker.update("s_reset", { tokens: { input: 150, output: 20, reasoning: 0, cache: { read: 0, write: 0 } }, cost: 0.6 });
+  assert.equal(delta.changed, true);
+  assert.equal(delta.usage.cacheRead, 0);
+  assert.equal(delta.usage.input, 150);
+  assert.equal(delta.usage.output, 20);
+  assert.equal(delta.costDelta, 0.6);
+});

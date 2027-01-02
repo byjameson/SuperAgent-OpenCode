@@ -575,7 +575,7 @@ export class MemoryStore {
     const offset = Math.max(0, opts?.offset ?? 0);
     return this.db
       .all<MemoryRow>(
-        `SELECT m.* FROM memories m ${f.sql} ORDER BY m.pinned DESC, m.importance DESC, m.updated_at DESC LIMIT ? OFFSET ?`,
+        `SELECT m.* FROM memories m ${f.sql} ORDER BY m.pinned DESC, m.importance DESC, m.updated_at DESC, m.id ASC LIMIT ? OFFSET ?`,
         ...f.params,
         limit,
         offset,

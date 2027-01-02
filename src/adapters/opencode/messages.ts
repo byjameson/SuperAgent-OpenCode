@@ -485,8 +485,17 @@ export class CumulativeUsageTracker {
   update(sessionId: string, raw: { tokens?: unknown; cost?: unknown } | undefined): UsageDelta {
     const cur = normalizeCumulativeUsage(raw);
     let prev = this.sessions.get(sessionId) ?? ZERO_USAGE;
-    // A decrease means the session usage was reset: treat the new value as a fresh delta from zero.
-    if (cur.input < prev.input || cur.output < prev.output) prev = ZERO_USAGE;
+    // A decrease in any cumulative bucket means the session usage was reset: treat the new value as a fresh delta from zero.
+    if (
+      cur.input < prev.input ||
+      cur.output < prev.output ||
+      cur.reasoning < prev.reasoning ||
+      cur.cacheRead < prev.cacheRead ||
+      cur.cacheWrite < prev.cacheWrite ||
+      cur.cost < prev.cost
+    ) {
+      prev = ZERO_USAGE;
+    }
     const delta: CumulativeUsage = {
       input: Math.max(0, cur.input - prev.input),
       output: Math.max(0, cur.output - prev.output),

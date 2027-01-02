@@ -23,7 +23,7 @@ test("prefix rebuild decision compares cache loss against predicted savings", ()
   const pricing = { inputPerMillion: 2, cachedInputPerMillion: 0.2, outputPerMillion: 0 };
   const keep = decidePrefixRebuild({ prefixTokens: 100_000, cachedPrefixTokens: 100_000, tokensSavedPerRequest: 500, expectedRequestsWithNewPrefix: 2, pricing });
   assert.equal(keep.rebuild, false);
-  const rebuild = decidePrefixRebuild({ prefixTokens: 100_000, cachedPrefixTokens: 100_000, tokensSavedPerRequest: 20_000, expectedRequestsWithNewPrefix: 10, pricing });
+  const rebuild = decidePrefixRebuild({ prefixTokens: 100_000, cachedPrefixTokens: 100_000, tokensSavedPerRequest: 200_000, expectedRequestsWithNewPrefix: 10, pricing });
   assert.equal(rebuild.rebuild, true);
   assert.ok(rebuild.savedUsd! > rebuild.extraCostUsd!);
 });
