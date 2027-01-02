@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.14] - 2027-01-02
+
+### Fixed
+
+- **Queued prompts no longer leak into an in-progress request.** `pendingForInjection` now returns only `delivery: "steer"` journal messages; `delivery: "queue"` messages stay in the host inbox until OpenCode promotes them at an idle boundary. Added a regression test and updated `docs/ARCHITECTURE.md` / `docs/KNOWN_LIMITATIONS.md`. Published as `superagent-opencode@0.2.14`, `superagent-dsh@0.1.14`, `superagent-codex@0.1.9`, `superagent-claude@0.1.14`.
+
+## [0.2.13] - 2027-01-02
+
+### Added
+
+- **Shared loop guard across all adapters.** Repeated identical tool calls (OpenCode/DSH/Codex/Claude) and repeated consecutive assistant messages (OpenCode) append a non-destructive `[SuperAgent loop guard]` warning instead of letting a stuck session spin silently; warning-based only, recorded as `loop_guard_warning`.
+- **DSH history-output protection.** DSH no longer re-compresses tool outputs produced by `history`.
+- Published as `superagent-opencode@0.2.13`, `superagent-dsh@0.1.13`, `superagent-codex@0.1.8`, `superagent-claude@0.1.13`.
+
 ## [0.2.12] - 2027-01-01
 
 ### Added

@@ -17,7 +17,7 @@ Local-first memory, lossless archive, and cache-stable context compilation for c
 | Platform | Package | Install |
 |---|---|---|
 | **OpenCode** | `superagent-opencode` | `opencode plugin add superagent-opencode` |
-| **DeepSeek Harness** | `superagent-dsh` | `dsh plugin add superagent-dsh@0.1.13` |
+| **DeepSeek Harness** | `superagent-dsh` | `dsh plugin add superagent-dsh@0.1.14` |
 
 Standalone supporting plugins: [SuperAgent-Codex](https://github.com/byjameson/SuperAgent-Codex) and [SuperAgent-Claude](https://github.com/byjameson/SuperAgent-Claude). This repository carries the shared core, the OpenCode plugin, and the Codex/Claude/DSH adapters.
 
@@ -101,7 +101,7 @@ The standalone DSH plugin lives in its own repository: [byjameson/SuperAgent-DSH
 ```sh
 npx superagent-dsh                      # one-command installer
 # or:
-dsh plugin add superagent-dsh@0.1.13
+dsh plugin add superagent-dsh@0.1.14
 ```
 
 ### Codex plugin (OpenAI)
